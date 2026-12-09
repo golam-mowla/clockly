@@ -1,0 +1,43 @@
+name: Windows Build & Check
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  check-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Verify frontend JS syntax
+        run: |
+          node --check dist/shared.js
+          node --check dist/app.js
+          node --check dist/settings.js
+
+      - name: Run Rust unit tests
+        run: cargo test --release --lib --manifest-path src-tauri/Cargo.toml
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Tauri application and installers
+        run: npm run build

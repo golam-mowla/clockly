@@ -1,152 +1,109 @@
-# Clockly ⏱
+# Clockly
 
-> A fast, lightweight Windows desktop clock embedded seamlessly into your desktop wallpaper. Built with **Tauri v2** + **Rust** backend and vanilla HTML5 / CSS3 / JavaScript frontend.
+> A fast, lightweight Windows desktop clock embedded seamlessly into your wallpaper. Built with **Tauri v2** + **Rust** backend and zero-framework HTML5 / CSS3 / JavaScript frontend.
 
-![Windows](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-blue?logo=windows)
-![Rust](https://img.shields.io/badge/Backend-Rust%20%28Tauri%20v2%29-orange?logo=rust)
-![RAM](https://img.shields.io/badge/Memory-%3C%2050%20MB%20idle-brightgreen)
-![CPU](https://img.shields.io/badge/CPU-~0.0%25-brightgreen)
-![Framework](https://img.shields.io/badge/Framework-Zero%20%28No%20Electron%2C%20No%20Python%29-purple)
+<p align="center">
+  <img src="assets/clockly-icon-preview.png" alt="Clockly App Icon Preview" width="760">
+</p>
 
----
-
-## 🌟 Overview
-
-**Clockly** looks and feels like it's painted directly onto your desktop wallpaper. It sits **ABOVE** the wallpaper image but **BELOW** desktop icons and normal application windows, using the Windows **WorkerW** desktop layering technique.
-
-It is 100% click-through by default so desktop icons, folders, and right-click menus function completely normally. Whenever you want to customize settings or rearrange widgets, press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> or open the tray icon.
+![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-blue?logo=windows)
+![Backend](https://img.shields.io/badge/Backend-Rust%20%28Tauri%20v2%29-orange?logo=rust)
+![Version](https://img.shields.io/badge/Version-1.2.0-indigo)
+![Memory](https://img.shields.io/badge/Memory-%3C%2050%20MB%20idle-brightgreen)
+![License](https://img.shields.io/badge/License-MIT-green)
 
 ---
 
-## ✨ Features
+## Overview
 
-### 🕒 Main Clock
-- **Digital & Analog Styles**: Switch between crisp digital numbers and a smooth analog clock with hour, minute, and second hands.
-- **12-Hour & 24-Hour Modes**: With optional AM/PM indicator tag.
-- **Seconds & Date Controls**: Independently toggle ticking seconds, date string, and weekday name (e.g. `SATURDAY, 14 NOVEMBER 2026`).
-- **Date Format Options**: `DD MMMM YYYY`, `YYYY-MM-DD`, `MM/DD/YYYY`, and `DD/MM/YYYY`.
+**Clockly** sits seamlessly behind your desktop icons and normal windows—embedded via Windows `WorkerW` desktop layering (with an automatic borderless `HWND_BOTTOM` fallback on Windows 11 24H2+ systems).
 
-### 🌍 Dual Clock (Secondary Timezone)
-- Searchable world timezones (`London`, `Tokyo`, `Dhaka`, `New York`, `Los Angeles`, `Sydney`, `Dubai`, etc.).
-- Custom city/time label (e.g. `LONDON`, `DHAKA`, `HEADQUARTERS`).
-- Separate 12h/24h toggle.
-
-### ⏱ Precision Stopwatch
-- Millisecond precision (`MM:SS.ms`).
-- Controls: **Start**, **Pause**, **Lap**, and **Reset**.
-- Scrollable lap times record list.
-- Translucent frosted glass card background.
-
-### 🍅 Pomodoro Focus Timer
-- Modes: **Focus** (default: 25 min), **Short Break** (5 min), and **Long Break** (15 min).
-- Visual progress bar and session counter (`Session #1 of 4`).
-- **Auto-Cycle**: Seamlessly transitions between focus and break intervals.
-- **Audio Chimes**: Gentle harmonic bell sound synthesized on-the-fly using the Web Audio API.
-- **Windows Native Notifications**: Integrated into Windows Action Center.
-
-### ⏳ Countdown Timer & Simple Alarm
-- Countdown with custom durations.
-- Daily alarm with custom label and audio alert.
-
-### 🎨 Customization & Appearance
-- **Bundled Offline Fonts**: Includes `Inter`, `JetBrains Mono`, `Poppins`, `Orbitron`, `Playfair Display` (serif), and `Raleway` (thin/light).
-- **Custom System Font Support**: Type the name of any font installed on your Windows system (`Segoe UI`, `Consolas`, `Georgia`, etc.).
-- **Theme Presets**:
-  - `Minimal White`: Crisp modern white with soft wallpaper contrast shadow
-  - `Cyberpunk Neon`: Electric cyan & magenta glow with Orbitron
-  - `Warm Sunset`: Amber terracotta tones
-  - `Dark Glass`: Sleek slate frosted glass
-  - `Emerald Matrix`: Terminal neon emerald green
-  - `Nordic Ice`: Glacial serene blue
-  - `Golden Luxury`: Warm champagne and subtle shimmer
-- **Typography Controls**: Font weight (200-900), letter spacing, text color picker, opacity, and text shadow toggle.
-- **Glassmorphism Settings**: Adjustable blur radius (`backdrop-filter: blur(...)`), border radius, and translucent card opacity.
-
-### 📐 Positioning & Layout
-- **Layout Presets**: `Center`, `Top-Left`, `Top-Right`, `Bottom-Left`, `Bottom-Right`, or `Custom`.
-- **Drag & Reposition Mode**: Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> or click "Drag & Reposition" to freely move widgets across monitors with your mouse. Coordinates are saved in percentage coordinates for responsive multi-resolution support.
-- **Global & Clock Scaling**: Smooth sliders from compact to extra large.
-
-### 🚀 System & Performance
-- **Run at Windows Startup**: Auto-launches silently to the system tray (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
-- **Single Instance**: Protected via Win32 named mutex (`CreateMutexW`).
-- **Fullscreen App Detection**: Automatically detects when a fullscreen game or video player is active and throttles rendering to save maximum CPU and battery.
-- **Local AppData Persistence**: Saves settings as clean JSON in `%APPDATA%\Clockly\settings.json`.
-- **Export & Import JSON**: Easily backup or share configurations.
+It is 100% click-through by default so desktop icons, selections, and right-click context menus work completely normally. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> or open **Settings** from the system tray anytime to customize themes, alarms, or drag widgets anywhere on your monitor(s).
 
 ---
 
-## 🛠 Tech Stack
+## Features
 
-| Component | Technology | Why |
+### Main Clock
+- **Digital & Analog Styles**: Switch between crisp tabular digital digits and a smooth animated SVG analog dial.
+- **12-Hour & 24-Hour Modes**: Toggle AM/PM tag, ticking seconds, calendar date, and weekday display.
+- **Date Formats**: `DD MMMM YYYY`, `YYYY-MM-DD`, `MM/DD/YYYY`, and `DD/MM/YYYY`.
+
+### Dual World Clock
+- **Searchable Timezone Picker**: Live search across all world IANA timezones (`Intl.supportedValuesOf('timeZone')`) plus curated quick cities.
+- **Custom Label & Format**: Custom city tag (`LONDON`, `DHAKA`, `TOKYO`, etc.) and independent 12h/24h toggle (`h23` midnight formatting).
+
+### Stopwatch, Pomodoro, Countdown & Daily Alarm
+- **Stopwatch**: Decisecond precision (`MM:SS.d`), Start/Pause/Reset, lap history, and optional frosted glass card.
+- **Pomodoro Focus Timer**: Drift-free timestamp timer with Focus, Short Break, Long Break, configurable Long Break Interval, Auto-Cycle, Web Audio chimes, and native Windows Toast notifications.
+- **Countdown Timer**: Duration or target Date & Time modes with atomic disk persistence (`countdown.json`) so long countdowns survive restarts and power cuts.
+- **Daily Alarm**: Dedicated Settings tab with time picker, custom label, Windows Toast + sound alerts, 5-minute **Snooze**, **Dismiss**, and live test button.
+
+### Appearance, Themes & Multi-Monitor
+- **Bundled Offline Fonts**: `Inter`, `JetBrains Mono`, `Poppins`, `Orbitron`, `Playfair Display`, `Raleway`, plus any installed Windows system font.
+- **Theme Presets**: Minimal White, Cyberpunk Neon, Warm Sunset, Dark Glass, Emerald Matrix, Nordic Ice, and Golden Luxury.
+- **Fine-Grained Styling**: Text color, opacity (isolated from the Edit Mode banner), shadow blur, glass card blur, card opacity, corner radius, and independent clock/global scale sliders.
+- **Multi-Monitor Span & Positioning**: Primary monitor or full virtual-desktop span across monitors, preset anchors, or free <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> drag-and-drop placement.
+
+### System & Performance
+- **Windows Startup Integration**: Automatic first-run HKCU Run registration with live tray & Settings sync.
+- **Single Instance Enforcement**: Launching a second copy restores the Settings window instead of spawning duplicates.
+- **Fullscreen Game/Video Throttling**: Automatically detects active fullscreen windows and throttles both digital and analog loops to save CPU & GPU.
+- **Local AppData Storage**: Settings saved atomically to `%APPDATA%\Clockly\settings.json`, with one-click JSON export/import and zero network telemetry.
+
+---
+
+## Tech Stack
+
+| Layer | Technology | Rationale |
 |---|---|---|
-| **Backend** | Rust + Tauri v2 | Native performance, tiny binary footprint, zero Python/Electron bloat |
-| **Window Layering** | Win32 API (`windows-sys`) | Progman `0x052C` WorkerW reparenting + HWND_BOTTOM fallback |
-| **Frontend** | Vanilla HTML5 / CSS3 / JS | No heavy frameworks (React/Vue/Angular), near-zero CPU and DOM updates |
-| **Sound** | Web Audio API | Zero external audio files; synthesized harmonic chords |
-| **Fonts** | Bundled WOFF2 (180 KB) | 100% offline, zero network telemetry |
+| **Backend** | Rust + Tauri v2 | Small binary footprint, native performance, no Electron or Python runtime |
+| **Desktop Layering** | Win32 API (`windows-sys`) & `dwmapi` | Progman `0x052C` WorkerW parenting, `HWND_BOTTOM` fallback, zero title bar/borders |
+| **Notifications** | `tauri-plugin-notification` | Native Windows Action Center toast notifications |
+| **Frontend** | Vanilla HTML5 / CSS3 / JS | Zero heavy frameworks, minimal DOM mutations, offline WOFF2 fonts |
+| **Audio** | Web Audio API | Synthesized chimes and alerts without external audio assets |
 
 ---
 
-## 📦 Prerequisites to Build from Source
+## Build from Source
 
-To compile Clockly yourself on Windows:
+### Prerequisites (Windows 10 / 11)
+1. **Rust** (1.90+): Install via [rustup.rs](https://rustup.rs/).
+2. **Node.js & npm** (v18+): Required for Tauri CLI bundling (`msi` / `nsis`).
+3. **WebView2 Runtime**: Pre-installed on Windows 10 (1809+) and Windows 11.
+4. **C/C++ Toolchain**: Visual Studio Build Tools (MSVC x64) or MinGW-w64 / LLVM-MinGW.
 
-1. **Rust**:
-   Install via [rustup.rs](https://rustup.rs/):
-   ```bash
-   rustup default stable-x86_64-pc-windows-gnu
-   # or stable-x86_64-pc-windows-msvc
-   ```
-2. **Node.js & npm**:
-   Node.js v18+ (tested on Node v26).
-3. **Microsoft Edge WebView2**:
-   Pre-installed on Windows 10 (version 1809+) and Windows 11.
-4. **C++ Compiler**:
-   Either Visual Studio Build Tools (C++ x64) OR MinGW-w64 / LLVM-MinGW (GCC/Clang).
+### Commands
 
----
-
-## 🔨 Build Instructions
-
-Clone the repository:
 ```bash
 git clone https://github.com/golam-mowla/clockly.git
 cd clockly
-```
-
-Install frontend CLI tooling:
-```bash
 npm install
 ```
 
-### Build Portable Executable
+Build portable executable (`src-tauri/target/release/clockly.exe` + `WebView2Loader.dll`):
 ```bash
 npm run build:portable
-# or
-cd src-tauri
-cargo build --release
 ```
-The standalone binary will be generated at:
-`src-tauri/target/release/clockly.exe`
+> **Note:** On MinGW/GNU builds, keep `WebView2Loader.dll` in the same folder as `clockly.exe` when distributing the portable build (the MSI and NSIS installers bundle it automatically).
 
-### Build Complete Installer
+Build full Windows installers (`.exe` NSIS setup + `.msi`):
 ```bash
 npm run build
 ```
-The installer will be generated in `src-tauri/target/release/bundle/`.
 
 ---
 
-## ⌨ Keyboard Shortcuts
+## Keyboard Shortcuts
 
 | Shortcut | Action |
 |---|---|
-| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Toggle Interactive / Edit Mode (Reposition widgets) |
-| <kbd>Esc</kbd> | Exit Edit Mode and return to click-through wallpaper |
+| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Toggle Interactive / Edit Mode |
+| <kbd>Esc</kbd> | Exit Edit Mode and return to click-through desktop |
 
 ---
 
-## 📄 License
+## Documentation & License
 
-MIT License. Free to use, modify, and distribute.
+- See [CHANGELOG.md](CHANGELOG.md) for full release history.
+- Released under the [MIT License](LICENSE).

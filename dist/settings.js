@@ -2,69 +2,7 @@
 (function () {
   'use strict';
 
-  const defaultSettings = {
-    showClock: true,
-    clockStyle: 'digital',
-    hour12: true,
-    showAmPm: true,
-    showSeconds: true,
-    clockScale: 1.0,
-    globalScale: 1.0,
-
-    showDate: true,
-    showWeekday: true,
-    dateFormat: 'DD MMMM YYYY',
-
-    showDual: true,
-    dualLabel: 'LONDON',
-    dualTimezone: 'Europe/London',
-    dualHour12: true,
-
-    showStopwatch: true,
-    stopwatchGlass: true,
-
-    showPomodoro: true,
-    pomodoroGlass: true,
-    pomFocusDuration: 25,
-    pomShortBreak: 5,
-    pomLongBreak: 15,
-    pomLongBreakInterval: 4,
-    pomAutoCycle: true,
-    pomSound: true,
-    pomNotification: true,
-
-    showCountdown: false,
-    cdMode: 'duration',
-    cdHours: 0,
-    cdMinutes: 10,
-    cdSeconds: 0,
-    cdTarget: '',
-    cdTargetSetAt: 0,
-    cdLabel: 'Countdown',
-    cdSound: true,
-    cdNotify: true,
-    showAlarm: false,
-    alarmTime: '07:30',
-    alarmLabel: 'Wake Up',
-    alarmEnabled: false,
-
-    theme: 'theme-minimal',
-    fontFamily: 'Inter',
-    customFont: '',
-    fontWeight: '400',
-    letterSpacing: '0',
-    textColor: '#ffffff',
-    textOpacity: 100,
-    textShadow: true,
-    shadowBlur: 14,
-    cardBlur: 16,
-    cardOpacity: 8,
-    cardRadius: 16,
-
-    layoutPreset: 'center',
-    positions: {}
-  };
-
+  const defaultSettings = window.CLOCKLY_DEFAULTS;
   let settings = Object.assign({}, defaultSettings);
 
   // Helper for Tauri IPC
@@ -72,7 +10,7 @@
     if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
       return window.__TAURI__.core.invoke(cmd, args);
     }
-    return Promise.resolve();
+    return Promise.reject(new Error('no tauri'));
   }
 
   let bus = null;
@@ -83,6 +21,17 @@
       return window.__TAURI__.event.emit(event, payload);
     }
     return Promise.resolve();
+  }
+
+  // Toast helper
+  const settingsToast = document.getElementById('settingsToast');
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!settingsToast) return;
+    settingsToast.textContent = msg;
+    settingsToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => settingsToast.classList.remove('show'), 2600);
   }
 
   // Sidebar navigation
@@ -102,8 +51,13 @@
   });
 
   // UI Element References
+  const sidebarVersion = document.getElementById('sidebarVersion');
+  const aboutVersion = document.getElementById('aboutVersion');
+  const desktopLayerBadge = document.getElementById('desktopLayerBadge');
+
   const chkAutostart = document.getElementById('chkAutostart');
   const chkClickThrough = document.getElementById('chkClickThrough');
+  const chkMultiMonitor = document.getElementById('chkMultiMonitor');
   const appDataPathText = document.getElementById('appDataPathText');
 
   const chkShowClock = document.getElementById('chkShowClock');
@@ -122,6 +76,7 @@
 
   const chkShowDual = document.getElementById('chkShowDual');
   const txtDualLabel = document.getElementById('txtDualLabel');
+  const txtTzSearch = document.getElementById('txtTzSearch');
   const selDualTimezone = document.getElementById('selDualTimezone');
   const chkDualHour12 = document.getElementById('chkDualHour12');
 
@@ -129,9 +84,11 @@
   const chkStopwatchGlass = document.getElementById('chkStopwatchGlass');
 
   const chkShowPomodoro = document.getElementById('chkShowPomodoro');
+  const chkPomodoroGlass = document.getElementById('chkPomodoroGlass');
   const numPomFocus = document.getElementById('numPomFocus');
   const numPomShort = document.getElementById('numPomShort');
   const numPomLong = document.getElementById('numPomLong');
+  const numPomInterval = document.getElementById('numPomInterval');
   const chkPomAutoCycle = document.getElementById('chkPomAutoCycle');
   const chkPomSound = document.getElementById('chkPomSound');
   const chkPomNotification = document.getElementById('chkPomNotification');
@@ -155,6 +112,14 @@
   const btnCdReset = document.getElementById('btnCdReset');
   const btnCdHero = document.getElementById('btnCdHero');
 
+  const chkShowAlarm = document.getElementById('chkShowAlarm');
+  const chkAlarmEnabled = document.getElementById('chkAlarmEnabled');
+  const inpAlarmTime = document.getElementById('inpAlarmTime');
+  const txtAlarmLabel = document.getElementById('txtAlarmLabel');
+  const chkAlarmSound = document.getElementById('chkAlarmSound');
+  const chkAlarmNotify = document.getElementById('chkAlarmNotify');
+  const btnTestAlarm = document.getElementById('btnTestAlarm');
+
   const selFontFamily = document.getElementById('selFontFamily');
   const rowCustomFont = document.getElementById('rowCustomFont');
   const txtCustomFont = document.getElementById('txtCustomFont');
@@ -167,8 +132,14 @@
   const rngTextOpacity = document.getElementById('rngTextOpacity');
   const valTextOpacity = document.getElementById('valTextOpacity');
   const chkTextShadow = document.getElementById('chkTextShadow');
+  const rngShadowBlur = document.getElementById('rngShadowBlur');
+  const valShadowBlur = document.getElementById('valShadowBlur');
   const rngCardBlur = document.getElementById('rngCardBlur');
   const valCardBlur = document.getElementById('valCardBlur');
+  const rngCardOpacity = document.getElementById('rngCardOpacity');
+  const valCardOpacity = document.getElementById('valCardOpacity');
+  const rngCardRadius = document.getElementById('rngCardRadius');
+  const valCardRadius = document.getElementById('valCardRadius');
 
   const selLayoutPreset = document.getElementById('selLayoutPreset');
   const rngGlobalScale = document.getElementById('rngGlobalScale');
@@ -184,8 +155,73 @@
 
   const themeCards = document.querySelectorAll('.theme-card');
 
+  // Build searchable world timezone catalog
+  const curatedZones = [
+    ['Europe/London', 'London (GMT / BST)'],
+    ['Asia/Dhaka', 'Dhaka (UTC+6)'],
+    ['America/New_York', 'New York (EST / EDT)'],
+    ['America/Los_Angeles', 'Los Angeles / Pacific (PST / PDT)'],
+    ['America/Chicago', 'Chicago / Central (CST / CDT)'],
+    ['Asia/Tokyo', 'Tokyo (JST, UTC+9)'],
+    ['Europe/Paris', 'Paris / Berlin (CET / CEST)'],
+    ['Asia/Dubai', 'Dubai (GST, UTC+4)'],
+    ['Asia/Singapore', 'Singapore (SGT, UTC+8)'],
+    ['Australia/Sydney', 'Sydney (AEST / AEDT)'],
+    ['UTC', 'UTC (Coordinated Universal Time)']
+  ];
+  const curatedMap = new Map(curatedZones);
+  let allTimezones = [];
+  if (typeof Intl.supportedValuesOf === 'function') {
+    try {
+      const supported = Intl.supportedValuesOf('timeZone');
+      const seen = new Set(curatedZones.map(z => z[0]));
+      allTimezones = curatedZones.map(([id, label]) => ({ id, label }));
+      supported.forEach(tz => {
+        if (!seen.has(tz)) {
+          allTimezones.push({ id: tz, label: tz.replace(/_/g, ' ') });
+        }
+      });
+    } catch (e) {
+      allTimezones = curatedZones.map(([id, label]) => ({ id, label }));
+    }
+  } else {
+    allTimezones = curatedZones.map(([id, label]) => ({ id, label }));
+  }
+
+  function renderTimezoneOptions(filterQuery) {
+    const q = (filterQuery || '').trim().toLowerCase();
+    const curVal = settings.dualTimezone || 'Europe/London';
+    const matches = q
+      ? allTimezones.filter(tz => tz.id.toLowerCase().includes(q) || tz.label.toLowerCase().includes(q))
+      : allTimezones;
+
+    selDualTimezone.innerHTML = '';
+    const list = matches.length > 0 ? matches : [{ id: curVal, label: curatedMap.get(curVal) || curVal }];
+    list.forEach(tz => {
+      const opt = document.createElement('option');
+      opt.value = tz.id;
+      opt.textContent = tz.label;
+      selDualTimezone.appendChild(opt);
+    });
+    if (list.some(tz => tz.id === curVal)) {
+      selDualTimezone.value = curVal;
+    } else if (list.length > 0) {
+      selDualTimezone.selectedIndex = 0;
+    }
+  }
+  renderTimezoneOptions('');
+
+  txtTzSearch.addEventListener('input', () => {
+    renderTimezoneOptions(txtTzSearch.value);
+    if (txtTzSearch.value.trim() && selDualTimezone.value && selDualTimezone.value !== settings.dualTimezone) {
+      settings.dualTimezone = selDualTimezone.value;
+      notifyChange();
+    }
+  });
+
   // Sync state to UI controls
   function populateUI() {
+    chkMultiMonitor.checked = !!settings.multiMonitor;
     chkShowClock.checked = !!settings.showClock;
 
     btnStyleDigital.classList.toggle('active', settings.clockStyle === 'digital');
@@ -205,24 +241,27 @@
     selDateFormat.value = settings.dateFormat || 'DD MMMM YYYY';
 
     chkShowDual.checked = !!settings.showDual;
-    txtDualLabel.value = settings.dualLabel || 'LONDON';
+    txtDualLabel.value = settings.dualLabel !== undefined ? settings.dualLabel : 'LONDON';
+    renderTimezoneOptions(txtTzSearch.value);
     selDualTimezone.value = settings.dualTimezone || 'Europe/London';
     chkDualHour12.checked = !!settings.dualHour12;
 
     chkShowStopwatch.checked = !!settings.showStopwatch;
-    chkStopwatchGlass.checked = !!settings.stopwatchGlass;
+    chkStopwatchGlass.checked = settings.stopwatchGlass !== false;
 
     chkShowPomodoro.checked = !!settings.showPomodoro;
+    chkPomodoroGlass.checked = settings.pomodoroGlass !== false;
     numPomFocus.value = settings.pomFocusDuration || 25;
     numPomShort.value = settings.pomShortBreak || 5;
     numPomLong.value = settings.pomLongBreak || 15;
+    numPomInterval.value = settings.pomLongBreakInterval || 4;
     chkPomAutoCycle.checked = !!settings.pomAutoCycle;
     chkPomSound.checked = !!settings.pomSound;
     chkPomNotification.checked = !!settings.pomNotification;
 
     // Countdown
     chkShowCountdown.checked = !!settings.showCountdown;
-    txtCdLabel.value = settings.cdLabel || '';
+    txtCdLabel.value = settings.cdLabel !== undefined ? settings.cdLabel : '';
     const isTarget = settings.cdMode === 'target';
     btnCdModeDur.classList.toggle('active', !isTarget);
     btnCdModeTarget.classList.toggle('active', isTarget);
@@ -237,6 +276,14 @@
     chkCdNotify.checked = settings.cdNotify !== false;
     updateCdTotalText();
 
+    // Alarm
+    chkShowAlarm.checked = !!settings.showAlarm;
+    chkAlarmEnabled.checked = !!settings.alarmEnabled;
+    inpAlarmTime.value = settings.alarmTime || '07:30';
+    txtAlarmLabel.value = settings.alarmLabel !== undefined ? settings.alarmLabel : 'Wake Up';
+    chkAlarmSound.checked = settings.alarmSound !== false;
+    chkAlarmNotify.checked = settings.alarmNotify !== false;
+
     selFontFamily.value = settings.fontFamily || 'Inter';
     rowCustomFont.style.display = (selFontFamily.value === 'Custom') ? 'flex' : 'none';
     txtCustomFont.value = settings.customFont || '';
@@ -248,12 +295,21 @@
     colTextColor.value = settings.textColor || '#ffffff';
     colTextColorHex.textContent = colTextColor.value;
 
-    rngTextOpacity.value = settings.textOpacity || 100;
+    rngTextOpacity.value = settings.textOpacity !== undefined ? settings.textOpacity : 100;
     valTextOpacity.textContent = `${rngTextOpacity.value}%`;
 
     chkTextShadow.checked = !!settings.textShadow;
-    rngCardBlur.value = settings.cardBlur || 16;
+    rngShadowBlur.value = settings.shadowBlur !== undefined ? settings.shadowBlur : 14;
+    valShadowBlur.textContent = `${rngShadowBlur.value}px`;
+
+    rngCardBlur.value = settings.cardBlur !== undefined ? settings.cardBlur : 16;
     valCardBlur.textContent = `${rngCardBlur.value}px`;
+
+    rngCardOpacity.value = settings.cardOpacity !== undefined ? settings.cardOpacity : 8;
+    valCardOpacity.textContent = `${rngCardOpacity.value}%`;
+
+    rngCardRadius.value = settings.cardRadius !== undefined ? settings.cardRadius : 16;
+    valCardRadius.textContent = `${rngCardRadius.value}px`;
 
     selLayoutPreset.value = settings.layoutPreset || 'center';
     rngGlobalScale.value = settings.globalScale || 1.0;
@@ -268,10 +324,18 @@
   function notifyChange() {
     emitTauri('settings-updated', settings);
     if (bus) bus.postMessage({ type: 'settings', payload: settings });
-    invokeTauri('save_settings', { settingsJson: JSON.stringify(settings) });
+    invokeTauri('save_settings', { settingsJson: JSON.stringify(settings) }).catch(() => {});
   }
 
-  // Bind All Events
+  // System & Clock Bindings
+  chkMultiMonitor.addEventListener('change', () => {
+    settings.multiMonitor = chkMultiMonitor.checked;
+    invokeTauri('set_multi_monitor', { multi: settings.multiMonitor })
+      .then(() => refreshSystemBadges())
+      .catch(() => {});
+    notifyChange();
+  });
+
   chkShowClock.addEventListener('change', () => {
     settings.showClock = chkShowClock.checked;
     notifyChange();
@@ -336,13 +400,19 @@
     notifyChange();
   });
 
+  // Dual Clock
   chkShowDual.addEventListener('change', () => {
     settings.showDual = chkShowDual.checked;
     notifyChange();
   });
 
   txtDualLabel.addEventListener('input', () => {
+    settings.dualLabel = txtDualLabel.value;
+    notifyChange();
+  });
+  txtDualLabel.addEventListener('blur', () => {
     settings.dualLabel = txtDualLabel.value.trim() || 'LONDON';
+    txtDualLabel.value = settings.dualLabel;
     notifyChange();
   });
 
@@ -356,6 +426,7 @@
     notifyChange();
   });
 
+  // Stopwatch
   chkShowStopwatch.addEventListener('change', () => {
     settings.showStopwatch = chkShowStopwatch.checked;
     notifyChange();
@@ -366,23 +437,43 @@
     notifyChange();
   });
 
+  // Pomodoro
   chkShowPomodoro.addEventListener('change', () => {
     settings.showPomodoro = chkShowPomodoro.checked;
     notifyChange();
   });
 
+  chkPomodoroGlass.addEventListener('change', () => {
+    settings.pomodoroGlass = chkPomodoroGlass.checked;
+    notifyChange();
+  });
+
+  function clampInt(v, min, max) {
+    const n = parseInt(v, 10);
+    return isNaN(n) ? min : Math.max(min, Math.min(max, n));
+  }
+
   numPomFocus.addEventListener('change', () => {
-    settings.pomFocusDuration = parseInt(numPomFocus.value) || 25;
+    settings.pomFocusDuration = clampInt(numPomFocus.value, 1, 90);
+    numPomFocus.value = settings.pomFocusDuration;
     notifyChange();
   });
 
   numPomShort.addEventListener('change', () => {
-    settings.pomShortBreak = parseInt(numPomShort.value) || 5;
+    settings.pomShortBreak = clampInt(numPomShort.value, 1, 30);
+    numPomShort.value = settings.pomShortBreak;
     notifyChange();
   });
 
   numPomLong.addEventListener('change', () => {
-    settings.pomLongBreak = parseInt(numPomLong.value) || 15;
+    settings.pomLongBreak = clampInt(numPomLong.value, 1, 60);
+    numPomLong.value = settings.pomLongBreak;
+    notifyChange();
+  });
+
+  numPomInterval.addEventListener('change', () => {
+    settings.pomLongBreakInterval = clampInt(numPomInterval.value, 2, 10);
+    numPomInterval.value = settings.pomLongBreakInterval;
     notifyChange();
   });
 
@@ -401,16 +492,11 @@
     notifyChange();
   });
 
-  // ---- Countdown ----
+  // Countdown
   const pad2 = n => String(n).padStart(2, '0');
   function updateCdTotalText() {
     const total = (settings.cdHours || 0) * 3600 + (settings.cdMinutes || 0) * 60 + (settings.cdSeconds || 0);
     cdTotalText.textContent = `${pad2(Math.floor(total / 3600))}:${pad2(Math.floor((total % 3600) / 60))}:${pad2(total % 60)}`;
-  }
-
-  function clampInt(v, min, max) {
-    const n = parseInt(v, 10);
-    return isNaN(n) ? min : Math.max(min, Math.min(max, n));
   }
 
   function readCdDuration() {
@@ -432,7 +518,12 @@
   });
 
   txtCdLabel.addEventListener('input', () => {
+    settings.cdLabel = txtCdLabel.value;
+    notifyChange();
+  });
+  txtCdLabel.addEventListener('blur', () => {
     settings.cdLabel = txtCdLabel.value.trim() || 'Countdown';
+    txtCdLabel.value = settings.cdLabel;
     notifyChange();
   });
 
@@ -515,6 +606,49 @@
     heroAnim = requestAnimationFrame(step);
   });
 
+  // Alarm Bindings
+  chkShowAlarm.addEventListener('change', () => {
+    settings.showAlarm = chkShowAlarm.checked;
+    notifyChange();
+  });
+
+  chkAlarmEnabled.addEventListener('change', () => {
+    settings.alarmEnabled = chkAlarmEnabled.checked;
+    notifyChange();
+  });
+
+  inpAlarmTime.addEventListener('change', () => {
+    settings.alarmTime = inpAlarmTime.value || '07:30';
+    notifyChange();
+  });
+
+  txtAlarmLabel.addEventListener('input', () => {
+    settings.alarmLabel = txtAlarmLabel.value;
+    notifyChange();
+  });
+  txtAlarmLabel.addEventListener('blur', () => {
+    settings.alarmLabel = txtAlarmLabel.value.trim() || 'Wake Up';
+    txtAlarmLabel.value = settings.alarmLabel;
+    notifyChange();
+  });
+
+  chkAlarmSound.addEventListener('change', () => {
+    settings.alarmSound = chkAlarmSound.checked;
+    notifyChange();
+  });
+
+  chkAlarmNotify.addEventListener('change', () => {
+    settings.alarmNotify = chkAlarmNotify.checked;
+    notifyChange();
+  });
+
+  btnTestAlarm.addEventListener('click', () => {
+    emitTauri('test-alarm', true);
+    if (bus) bus.postMessage({ type: 'test-alarm' });
+    showToast('Test alarm triggered');
+  });
+
+  // Appearance Bindings
   selFontFamily.addEventListener('change', () => {
     settings.fontFamily = selFontFamily.value;
     rowCustomFont.style.display = (settings.fontFamily === 'Custom') ? 'flex' : 'none';
@@ -544,7 +678,7 @@
   });
 
   rngTextOpacity.addEventListener('input', () => {
-    settings.textOpacity = parseInt(rngTextOpacity.value);
+    settings.textOpacity = parseInt(rngTextOpacity.value, 10);
     valTextOpacity.textContent = `${settings.textOpacity}%`;
     notifyChange();
   });
@@ -554,9 +688,27 @@
     notifyChange();
   });
 
+  rngShadowBlur.addEventListener('input', () => {
+    settings.shadowBlur = parseInt(rngShadowBlur.value, 10);
+    valShadowBlur.textContent = `${settings.shadowBlur}px`;
+    notifyChange();
+  });
+
   rngCardBlur.addEventListener('input', () => {
-    settings.cardBlur = parseInt(rngCardBlur.value);
+    settings.cardBlur = parseInt(rngCardBlur.value, 10);
     valCardBlur.textContent = `${settings.cardBlur}px`;
+    notifyChange();
+  });
+
+  rngCardOpacity.addEventListener('input', () => {
+    settings.cardOpacity = parseInt(rngCardOpacity.value, 10);
+    valCardOpacity.textContent = `${settings.cardOpacity}%`;
+    notifyChange();
+  });
+
+  rngCardRadius.addEventListener('input', () => {
+    settings.cardRadius = parseInt(rngCardRadius.value, 10);
+    valCardRadius.textContent = `${settings.cardRadius}px`;
     notifyChange();
   });
 
@@ -588,39 +740,52 @@
     settings.layoutPreset = 'center';
     selLayoutPreset.value = 'center';
     notifyChange();
+    showToast('Widget positions reset to center');
   });
 
   // Autostart Checkbox
   chkAutostart.addEventListener('change', () => {
-    invokeTauri('set_autostart', { enable: chkAutostart.checked });
+    invokeTauri('set_autostart', { enable: chkAutostart.checked })
+      .then(() => showToast(chkAutostart.checked ? 'Run at startup enabled' : 'Run at startup disabled'))
+      .catch(() => {});
   });
 
   // Click-through Checkbox
   chkClickThrough.addEventListener('change', () => {
-    invokeTauri('set_interactive', { interactive: !chkClickThrough.checked });
+    const interactive = !chkClickThrough.checked;
+    invokeTauri('set_interactive', { interactive }).catch(() => {});
+    emitTauri('set-edit-mode', interactive);
   });
 
   // Edit Mode Launch
   function triggerEditMode() {
-    invokeTauri('set_interactive', { interactive: true });
+    invokeTauri('set_interactive', { interactive: true }).catch(() => {});
     emitTauri('set-edit-mode', true);
-    invokeTauri('close_settings_window');
+    invokeTauri('close_settings_window').catch(() => {});
   }
   btnLaunchEditMode.addEventListener('click', triggerEditMode);
   btnEnterEditMode.addEventListener('click', triggerEditMode);
 
-  // Export JSON
+  // Export JSON (uses native backend Downloads export with browser Blob fallback)
   btnExportSettings.addEventListener('click', () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(settings, null, 2));
-    const a = document.createElement('a');
-    a.setAttribute('href', dataStr);
-    a.setAttribute('download', 'clockly-settings.json');
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const json = JSON.stringify(settings, null, 2);
+    invokeTauri('export_settings_file', { settingsJson: json })
+      .then(savedPath => showToast(`Saved to ${savedPath}`))
+      .catch(() => {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'clockly-settings.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Settings exported');
+      });
   });
 
-  // Import JSON
+  // Import JSON (filters to known keys so malformed payloads stay safe)
   btnImportSettings.addEventListener('click', () => {
     fileImportInput.click();
   });
@@ -631,12 +796,20 @@
     const reader = new FileReader();
     reader.onload = ev => {
       try {
-        const imported = JSON.parse(ev.target.result);
-        settings = Object.assign({}, defaultSettings, imported);
+        const raw = JSON.parse(ev.target.result);
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw new Error('Expected JSON object');
+        }
+        const clean = {};
+        Object.keys(defaultSettings).forEach(k => {
+          if (k in raw) clean[k] = raw[k];
+        });
+        settings = Object.assign({}, defaultSettings, clean);
         populateUI();
         notifyChange();
+        showToast('Settings imported successfully');
       } catch (err) {
-        alert('Invalid JSON file format.');
+        showToast('Invalid JSON settings file');
       }
     };
     reader.readAsText(file);
@@ -649,13 +822,33 @@
       settings = Object.assign({}, defaultSettings);
       populateUI();
       notifyChange();
+      showToast('All settings reset to defaults');
     }
   });
 
-  // Load from Backend on Startup
-  function init() {
+  function refreshSystemBadges() {
     invokeTauri('get_autostart').then(enabled => {
       chkAutostart.checked = !!enabled;
+    }).catch(() => {});
+
+    invokeTauri('is_interactive').then(interactive => {
+      chkClickThrough.checked = !interactive;
+    }).catch(() => {});
+
+    invokeTauri('get_desktop_layer_status').then(status => {
+      if (status && desktopLayerBadge) desktopLayerBadge.textContent = status;
+    }).catch(() => {});
+  }
+
+  // Load from Backend on Startup
+  function init() {
+    refreshSystemBadges();
+
+    invokeTauri('get_app_version').then(ver => {
+      if (ver) {
+        if (sidebarVersion) sidebarVersion.textContent = `v${ver}`;
+        if (aboutVersion) aboutVersion.textContent = `v${ver}`;
+      }
     }).catch(() => {});
 
     invokeTauri('get_appdata_path').then(path => {
@@ -695,8 +888,34 @@
 
   init();
 
-  // Pick up changes made elsewhere (e.g. dragged positions) so we never overwrite them with stale data
+  // Keep Settings synchronized with Tray, Hotkey, and Desktop Drag actions
+  if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen) {
+    window.__TAURI__.event.listen('autostart-changed', event => {
+      chkAutostart.checked = !!event.payload;
+    });
+    window.__TAURI__.event.listen('interactive-changed', event => {
+      chkClickThrough.checked = !event.payload;
+    });
+    window.__TAURI__.event.listen('positions-updated', event => {
+      if (event.payload) {
+        settings.positions = event.payload.positions || {};
+        settings.layoutPreset = event.payload.layoutPreset || 'custom';
+        selLayoutPreset.value = settings.layoutPreset;
+      }
+    });
+  }
+  if (bus) {
+    bus.onmessage = e => {
+      if (e.data && e.data.type === 'positions-updated' && e.data.payload) {
+        settings.positions = e.data.payload.positions || {};
+        settings.layoutPreset = e.data.payload.layoutPreset || 'custom';
+        selLayoutPreset.value = settings.layoutPreset;
+      }
+    };
+  }
+
   window.addEventListener('focus', () => {
+    refreshSystemBadges();
     invokeTauri('load_settings').then(jsonStr => {
       if (jsonStr && jsonStr !== '{}') {
         try {

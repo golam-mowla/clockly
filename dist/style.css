@@ -337,6 +337,19 @@ body.edit-mode .drag-handle {
   text-align: center;
 }
 
+.widget-card.no-glass {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.widget-card.alarm-ringing {
+  border-color: rgba(251, 191, 36, 0.85) !important;
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.45) !important;
+}
+
 .card-header {
   display: flex;
   align-items: center;
@@ -485,10 +498,18 @@ body.edit-mode .drag-handle {
   justify-content: flex-start !important;
   text-align: left;
 }
+.layout-top-left .card-widgets-container,
+.layout-bottom-left .card-widgets-container {
+  justify-content: flex-start;
+}
 .layout-top-right {
   align-items: flex-end !important;
   justify-content: flex-start !important;
   text-align: right;
+}
+.layout-top-right .card-widgets-container,
+.layout-bottom-right .card-widgets-container {
+  justify-content: flex-end;
 }
 .layout-bottom-left {
   align-items: flex-start !important;

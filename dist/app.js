@@ -2,77 +2,8 @@
 (function () {
   'use strict';
 
-  // Default configuration
-  const defaultSettings = {
-    // Clock
-    showClock: true,
-    clockStyle: 'digital', // 'digital' or 'analog'
-    hour12: true,
-    showAmPm: true,
-    showSeconds: true,
-    clockScale: 1.0,
-    globalScale: 1.0,
-
-    // Date
-    showDate: true,
-    showWeekday: true,
-    dateFormat: 'DD MMMM YYYY', // 'DD MMMM YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY'
-
-    // Dual Clock
-    showDual: true,
-    dualLabel: 'LONDON',
-    dualTimezone: 'Europe/London',
-    dualHour12: true,
-
-    // Stopwatch
-    showStopwatch: true,
-    stopwatchGlass: true,
-
-    // Pomodoro
-    showPomodoro: true,
-    pomodoroGlass: true,
-    pomFocusDuration: 25,
-    pomShortBreak: 5,
-    pomLongBreak: 15,
-    pomLongBreakInterval: 4,
-    pomAutoCycle: true,
-    pomSound: true,
-    pomNotification: true,
-
-    // Countdown & Alarm
-    showCountdown: false,
-    cdMode: 'duration', // 'duration' or 'target'
-    cdHours: 0,
-    cdMinutes: 10,
-    cdSeconds: 0,
-    cdTarget: '',
-    cdTargetSetAt: 0,
-    cdLabel: 'Countdown',
-    cdSound: true,
-    cdNotify: true,
-    showAlarm: false,
-    alarmTime: '07:30',
-    alarmLabel: 'Wake Up',
-    alarmEnabled: false,
-
-    // Styling & Appearance
-    theme: 'theme-minimal',
-    fontFamily: 'Inter',
-    customFont: '',
-    fontWeight: '400',
-    letterSpacing: '0',
-    textColor: '#ffffff',
-    textOpacity: 100,
-    textShadow: true,
-    shadowBlur: 14,
-    cardBlur: 16,
-    cardOpacity: 8,
-    cardRadius: 16,
-
-    // Layout
-    layoutPreset: 'center', // 'center', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'custom'
-    positions: {} // id -> { left: '10%', top: '20%' }
-  };
+  const defaultSettings = window.CLOCKLY_DEFAULTS;
+  const { escapeHtml, formatAlarmTime } = window.CLOCKLY_UTILS;
 
   let settings = Object.assign({}, defaultSettings);
   let isEditMode = false;
@@ -132,6 +63,26 @@
   const alarmStatusBadge = document.getElementById('alarmStatusBadge');
   const alarmTimeDisplay = document.getElementById('alarmTimeDisplay');
   const alarmLabelDisplay = document.getElementById('alarmLabelDisplay');
+  const alarmRingActions = document.getElementById('alarmRingActions');
+  const alarmBtnDismiss = document.getElementById('alarmBtnDismiss');
+  const alarmBtnSnooze = document.getElementById('alarmBtnSnooze');
+
+  let bus = null;
+  try { bus = new BroadcastChannel('clockly'); } catch (e) { /* unavailable */ }
+
+  function tauriInvoke(cmd, args) {
+    if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
+      return window.__TAURI__.core.invoke(cmd, args);
+    }
+    return Promise.reject(new Error('no tauri'));
+  }
+
+  function tauriEmit(event, payload) {
+    if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.emit) {
+      return window.__TAURI__.event.emit(event, payload);
+    }
+    return Promise.resolve();
+  }
 
   // Build analog dial ticks
   function initAnalogDial() {
@@ -165,7 +116,7 @@
       if (AudioContext) audioCtx = new AudioContext();
     }
     if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume();
+      audioCtx.resume().catch(() => {});
     }
     return audioCtx;
   }
@@ -174,7 +125,7 @@
     const ctx = getAudioContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // Harmonic pleasant chime chords: C5 (523.25Hz), E5 (659.25Hz), G5 (783.99Hz)
+    // Harmonic pleasant chime chords: C5, E5, G5
     [523.25, 659.25, 783.99].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -210,20 +161,18 @@
     }
   }
 
-  // Native Notification
+  // Native Windows Notification via Tauri plugin (fallback to Web Notification outside Tauri)
   function showNotification(title, body) {
-    if ('Notification' in window) {
+    if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
+      tauriInvoke('show_notification', { title, body }).catch(() => {});
+    } else if ('Notification' in window) {
       if (Notification.permission === 'granted') {
-        new Notification(title, { body: body });
+        new Notification(title, { body });
       } else if (Notification.permission !== 'denied') {
         Notification.requestPermission().then(p => {
-          if (p === 'granted') new Notification(title, { body: body });
+          if (p === 'granted') new Notification(title, { body });
         });
       }
-    }
-    // Also request native toast via Tauri command if available
-    if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
-      window.__TAURI__.core.invoke('show_notification', { title, body }).catch(() => {});
     }
   }
 
@@ -257,8 +206,35 @@
     return showWk ? `${dayName.toUpperCase()}, ${res}` : res;
   }
 
+  // Alarm state
+  let lastAlarmFiredKey = '';
+  let alarmSnoozeUntil = 0;
+
+  function triggerAlarm(label) {
+    if (settings.alarmSound !== false) playAlarmSound();
+    if (settings.alarmNotify !== false) {
+      showNotification('Clockly Alarm', label || 'Alarm ringing!');
+    }
+    widgetAlarm.classList.add('alarm-ringing');
+    alarmRingActions.classList.remove('hidden');
+  }
+
+  function dismissAlarm() {
+    alarmSnoozeUntil = 0;
+    widgetAlarm.classList.remove('alarm-ringing');
+    alarmRingActions.classList.add('hidden');
+  }
+
+  function snoozeAlarm() {
+    alarmSnoozeUntil = Date.now() + 5 * 60 * 1000;
+    widgetAlarm.classList.remove('alarm-ringing');
+    alarmRingActions.classList.add('hidden');
+  }
+
+  alarmBtnDismiss.addEventListener('click', dismissAlarm);
+  alarmBtnSnooze.addEventListener('click', snoozeAlarm);
+
   // Main Clock Update
-  let lastSecond = -1;
   let lastMinute = -1;
 
   function updateClock() {
@@ -274,8 +250,7 @@
 
     if (settings.hour12) {
       ampm = h >= 12 ? 'PM' : 'AM';
-      h = h % 12;
-      h = h ? h : 12;
+      h = h % 12 || 12;
     }
     const hStr = String(h).padStart(2, '0');
 
@@ -296,20 +271,25 @@
       hourHand.setAttribute('transform', `rotate(${hrAngle} 120 120)`);
     }
 
-    // Update Date once per minute
+    // Check snoozed alarm at second resolution
+    if (alarmSnoozeUntil > 0 && Date.now() >= alarmSnoozeUntil) {
+      alarmSnoozeUntil = 0;
+      triggerAlarm(`${settings.alarmLabel || 'Alarm'} (Snoozed)`);
+    }
+
+    // Update Date, Dual Clock, and Alarm once per minute
     if (curMin !== lastMinute) {
       lastMinute = curMin;
       const dStr = formatDate(now, settings.dateFormat, settings.showWeekday);
       if (dateText.textContent !== dStr) dateText.textContent = dStr;
 
-      // Update Dual Clock
       if (settings.showDual) {
         try {
           const dualFormatter = new Intl.DateTimeFormat('en-US', {
             timeZone: settings.dualTimezone || 'Europe/London',
             hour: '2-digit',
             minute: '2-digit',
-            hour12: settings.dualHour12
+            hourCycle: settings.dualHour12 ? 'h12' : 'h23'
           });
           const dTimeStr = dualFormatter.format(now);
           if (dualTime.textContent !== dTimeStr) dualTime.textContent = dTimeStr;
@@ -318,12 +298,12 @@
         }
       }
 
-      // Check Alarm
-      if (settings.showAlarm && settings.alarmEnabled && settings.alarmTime) {
+      if (settings.alarmEnabled && settings.alarmTime) {
         const [aH, aM] = settings.alarmTime.split(':').map(Number);
-        if (now.getHours() === aH && now.getMinutes() === aM && curSec === 0) {
-          playAlarmSound();
-          showNotification('Clockly Alarm', settings.alarmLabel || 'Alarm ringing!');
+        const minuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${aH}:${aM}`;
+        if (now.getHours() === aH && curMin === aM && lastAlarmFiredKey !== minuteKey) {
+          lastAlarmFiredKey = minuteKey;
+          triggerAlarm(settings.alarmLabel || 'Alarm ringing!');
         }
       }
     }
@@ -333,8 +313,20 @@
   let swRunning = false;
   let swStartTime = 0;
   let swElapsed = 0;
-  let swTimerId = null;
+  let swRafId = null;
+  let swTimeoutId = null;
   let swLaps = [];
+
+  function clearSwTimers() {
+    if (swRafId !== null) {
+      cancelAnimationFrame(swRafId);
+      swRafId = null;
+    }
+    if (swTimeoutId !== null) {
+      clearTimeout(swTimeoutId);
+      swTimeoutId = null;
+    }
+  }
 
   function formatSw(ms) {
     const totalSec = Math.floor(ms / 1000);
@@ -345,13 +337,15 @@
   }
 
   function swTick() {
+    swRafId = null;
+    swTimeoutId = null;
     if (!swRunning) return;
     const current = Date.now() - swStartTime + swElapsed;
     swTime.textContent = formatSw(current);
     if (!isFullscreenAppActive) {
-      requestAnimationFrame(swTick);
+      swRafId = requestAnimationFrame(swTick);
     } else {
-      setTimeout(swTick, 1000);
+      swTimeoutId = setTimeout(swTick, 1000);
     }
   }
 
@@ -361,12 +355,14 @@
     swStartTime = Date.now();
     swBtnStart.textContent = 'Pause';
     swBtnLap.disabled = false;
-    requestAnimationFrame(swTick);
+    clearSwTimers();
+    swRafId = requestAnimationFrame(swTick);
   }
 
   function swPause() {
     if (!swRunning) return;
     swRunning = false;
+    clearSwTimers();
     swElapsed += Date.now() - swStartTime;
     swBtnStart.textContent = 'Start';
     swBtnLap.disabled = true;
@@ -374,6 +370,7 @@
 
   function swReset() {
     swRunning = false;
+    clearSwTimers();
     swElapsed = 0;
     swStartTime = 0;
     swLaps = [];
@@ -399,7 +396,7 @@
     }
     swLapList.classList.remove('hidden');
     swLapList.innerHTML = swLaps.slice(0, 5).map(l =>
-      `<div class="sw-lap-item"><span>Lap ${l.lap}</span><span>${l.time}</span></div>`
+      `<div class="sw-lap-item"><span>Lap ${escapeHtml(l.lap)}</span><span>${escapeHtml(l.time)}</span></div>`
     ).join('');
   }
 
@@ -409,67 +406,91 @@
   swBtnLap.addEventListener('click', swLap);
   swBtnReset.addEventListener('click', swReset);
 
-  // Pomodoro Logic
+  // Pomodoro Logic (timestamp-based, drift-free)
   const POM_FOCUS = 'FOCUS';
   const POM_SHORT_BREAK = 'SHORT BREAK';
   const POM_LONG_BREAK = 'LONG BREAK';
 
   let pomState = POM_FOCUS;
   let pomRunning = false;
+  let pomHasStarted = false;
   let pomRemaining = 25 * 60;
   let pomTotal = 25 * 60;
+  let pomEndAt = 0;
   let pomCycleCount = 1;
   let pomTimerId = null;
 
+  function pomDurationFor(state) {
+    if (state === POM_SHORT_BREAK) return (settings.pomShortBreak || 5) * 60;
+    if (state === POM_LONG_BREAK) return (settings.pomLongBreak || 15) * 60;
+    return (settings.pomFocusDuration || 25) * 60;
+  }
+
   function updatePomDisplay() {
-    const m = String(Math.floor(pomRemaining / 60)).padStart(2, '0');
-    const s = String(pomRemaining % 60).padStart(2, '0');
+    const remSec = pomRunning
+      ? Math.max(0, Math.ceil((pomEndAt - Date.now()) / 1000))
+      : pomRemaining;
+
+    const m = String(Math.floor(remSec / 60)).padStart(2, '0');
+    const s = String(remSec % 60).padStart(2, '0');
     pomTime.textContent = `${m}:${s}`;
     pomModeTag.textContent = pomState;
     pomSessionCount.textContent = `Session #${pomCycleCount}`;
 
-    const pct = Math.max(0, Math.min(100, (pomRemaining / pomTotal) * 100));
+    const pct = pomTotal > 0 ? Math.max(0, Math.min(100, (remSec / pomTotal) * 100)) : 0;
     pomProgressBar.style.width = `${pct}%`;
   }
 
   function pomStart() {
     if (pomRunning) return;
     pomRunning = true;
+    pomHasStarted = true;
+    pomEndAt = Date.now() + pomRemaining * 1000;
     pomBtnStart.textContent = 'Pause';
-    pomTimerId = setInterval(pomTick, 1000);
+    clearInterval(pomTimerId);
+    pomTimerId = setInterval(pomTick, 250);
   }
 
   function pomPause() {
     if (!pomRunning) return;
+    pomRemaining = Math.max(0, Math.ceil((pomEndAt - Date.now()) / 1000));
     pomRunning = false;
     pomBtnStart.textContent = 'Start';
     clearInterval(pomTimerId);
+    pomTimerId = null;
   }
 
   function pomReset() {
     pomPause();
+    pomHasStarted = false;
     setPomState(POM_FOCUS);
   }
 
   function setPomState(newState) {
     pomState = newState;
-    if (newState === POM_FOCUS) {
-      pomTotal = (settings.pomFocusDuration || 25) * 60;
-      pomModeTag.className = 'card-badge';
-    } else if (newState === POM_SHORT_BREAK) {
-      pomTotal = (settings.pomShortBreak || 5) * 60;
-      pomModeTag.className = 'card-badge badge-dim';
-    } else if (newState === POM_LONG_BREAK) {
-      pomTotal = (settings.pomLongBreak || 15) * 60;
-      pomModeTag.className = 'card-badge badge-dim';
-    }
+    pomTotal = Math.max(1, pomDurationFor(newState));
+    pomModeTag.className = newState === POM_FOCUS ? 'card-badge' : 'card-badge badge-dim';
     pomRemaining = pomTotal;
+    pomHasStarted = false;
+    updatePomDisplay();
+  }
+
+  function pomSyncConfigIfIdle() {
+    if (!pomRunning && !pomHasStarted) {
+      const nextTotal = Math.max(1, pomDurationFor(pomState));
+      if (nextTotal !== pomTotal) {
+        pomTotal = nextTotal;
+        pomRemaining = nextTotal;
+      }
+    }
     updatePomDisplay();
   }
 
   function pomTick() {
-    if (pomRemaining > 0) {
-      pomRemaining--;
+    if (!pomRunning) return;
+    const remSec = Math.max(0, Math.ceil((pomEndAt - Date.now()) / 1000));
+    pomRemaining = remSec;
+    if (remSec > 0) {
       updatePomDisplay();
     } else {
       pomCompleted();
@@ -482,16 +503,17 @@
 
     if (pomState === POM_FOCUS) {
       if (settings.pomNotification) {
-        showNotification('Pomodoro Completed!', `Great work! Time for a break.`);
+        showNotification('Pomodoro Completed!', 'Great work! Time for a break.');
       }
-      if (pomCycleCount % (settings.pomLongBreakInterval || 4) === 0) {
+      const interval = Math.max(1, settings.pomLongBreakInterval || 4);
+      if (pomCycleCount % interval === 0) {
         setPomState(POM_LONG_BREAK);
       } else {
         setPomState(POM_SHORT_BREAK);
       }
     } else {
       if (settings.pomNotification) {
-        showNotification('Break Ended!', `Ready to focus again?`);
+        showNotification('Break Ended!', 'Ready to focus again?');
       }
       pomCycleCount++;
       setPomState(POM_FOCUS);
@@ -505,9 +527,7 @@
   pomBtnStart.addEventListener('click', () => {
     if (pomRunning) pomPause(); else pomStart();
   });
-  pomBtnSkip.addEventListener('click', () => {
-    pomCompleted();
-  });
+  pomBtnSkip.addEventListener('click', pomCompleted);
   pomBtnReset.addEventListener('click', pomReset);
 
   // Countdown Logic (timestamp based, no drift)
@@ -578,19 +598,10 @@
     else if (cdState === CD_PAUSED) sub = 'Paused';
     else sub = 'Ready';
     if (cdSub.textContent !== sub) cdSub.textContent = sub;
-
   }
 
-  // ---- Persistence: keeps the countdown running in real time even while the PC is off ----
-  // (power cut: 10h countdown, 3h passed, PC off for 1h -> comes back with 6h left)
-  let cdReady = false; // stays false until the saved state has been loaded, so defaults never overwrite it
-
-  function cdInvoke(cmd, args) {
-    if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
-      return window.__TAURI__.core.invoke(cmd, args);
-    }
-    return Promise.reject(new Error('no tauri'));
-  }
+  // Persistence: keeps duration countdown running accurately across restarts/power loss
+  let cdReady = false;
 
   function cdPersist() {
     if (!cdReady || cdIsTarget()) return;
@@ -599,7 +610,7 @@
     else if (cdState === CD_PAUSED) rec = { sig: cdSig, state: 'paused', leftMs: cdLeftMs, totalMs: cdTotalMs };
     else if (cdState === CD_DONE) rec = { sig: cdSig, state: 'done', totalMs: cdTotalMs };
     else rec = { sig: cdSig, state: 'idle' };
-    cdInvoke('save_cd_state', { stateJson: JSON.stringify(rec) }).catch(() => {});
+    tauriInvoke('save_cd_state', { stateJson: JSON.stringify(rec) }).catch(() => {});
   }
 
   function cdRestore(saved) {
@@ -620,7 +631,7 @@
   }
 
   function cdLoadSaved() {
-    cdInvoke('load_cd_state')
+    tauriInvoke('load_cd_state')
       .then(str => { try { cdRestore(JSON.parse(str || '{}')); } catch (e) { /* ignore */ } })
       .catch(() => {})
       .then(() => { cdReady = true; });
@@ -709,7 +720,6 @@
     else if (cmd === 'reset') cdResetState(true);
   }
 
-  // Called from applySettings(): reset if the countdown configuration changed
   function cdApplyConfig() {
     const sig = [settings.cdMode, settings.cdHours, settings.cdMinutes, settings.cdSeconds, settings.cdTarget, settings.cdTargetSetAt].join('|');
     if (sig !== cdSig) {
@@ -723,7 +733,6 @@
     }
   }
 
-
   // Apply Settings to DOM
   function applySettings() {
     // Visibility
@@ -734,6 +743,10 @@
     widgetPomodoro.classList.toggle('hidden', !settings.showPomodoro);
     widgetCountdown.classList.toggle('hidden', !settings.showCountdown);
     widgetAlarm.classList.toggle('hidden', !settings.showAlarm);
+
+    // Card Glass toggles
+    widgetStopwatch.classList.toggle('no-glass', settings.stopwatchGlass === false);
+    widgetPomodoro.classList.toggle('no-glass', settings.pomodoroGlass === false);
 
     // Clock Style
     if (settings.clockStyle === 'analog') {
@@ -759,7 +772,7 @@
       alarmStatusBadge.textContent = 'OFF';
       alarmStatusBadge.className = 'card-badge badge-dim';
     }
-    alarmTimeDisplay.textContent = settings.alarmTime || '07:30';
+    alarmTimeDisplay.textContent = formatAlarmTime(settings.alarmTime || '07:30', settings.hour12);
     alarmLabelDisplay.textContent = settings.alarmLabel || 'Alarm';
 
     // Theme & Fonts
@@ -775,16 +788,16 @@
     document.documentElement.style.setProperty('--clock-scale', settings.clockScale || 1.0);
     document.documentElement.style.setProperty('--global-scale', settings.globalScale || 1.0);
 
-    // Text Color & Opacity
+    // Text Color & Widget Opacity (keep Edit Mode banner fully legible)
     if (settings.textColor) {
       document.documentElement.style.setProperty('--primary-color', settings.textColor);
     }
-    const opacityVal = (settings.textOpacity || 100) / 100;
-    document.body.style.opacity = opacityVal;
+    const opacityVal = (settings.textOpacity !== undefined ? settings.textOpacity : 100) / 100;
+    stage.style.opacity = opacityVal;
 
     // Text Shadow
     if (settings.textShadow) {
-      const b = settings.shadowBlur || 14;
+      const b = settings.shadowBlur !== undefined ? settings.shadowBlur : 14;
       document.documentElement.style.setProperty(
         '--text-shadow',
         `0 2px ${b}px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.85)`
@@ -794,8 +807,8 @@
     }
 
     // Glass Card settings
-    document.documentElement.style.setProperty('--card-blur', `${settings.cardBlur || 16}px`);
-    document.documentElement.style.setProperty('--card-radius', `${settings.cardRadius || 16}px`);
+    document.documentElement.style.setProperty('--card-blur', `${settings.cardBlur !== undefined ? settings.cardBlur : 16}px`);
+    document.documentElement.style.setProperty('--card-radius', `${settings.cardRadius !== undefined ? settings.cardRadius : 16}px`);
     const cardAlpha = (settings.cardOpacity !== undefined ? settings.cardOpacity : 8) / 100;
     document.documentElement.style.setProperty('--card-bg', `rgba(255, 255, 255, ${cardAlpha})`);
 
@@ -824,7 +837,7 @@
     // Force date & clock refresh
     lastMinute = -1;
     updateClock();
-    updatePomDisplay();
+    pomSyncConfigIfIdle();
     cdApplyConfig();
   }
 
@@ -835,11 +848,12 @@
     let startY = 0;
     let origLeft = 0;
     let origTop = 0;
+    let halfW = 30;
+    let halfH = 30;
 
     document.querySelectorAll('.widget').forEach(w => {
       w.addEventListener('mousedown', e => {
         if (!isEditMode) return;
-        // Don't drag if clicking buttons
         if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
 
         activeDrag = w;
@@ -848,6 +862,8 @@
         const rect = w.getBoundingClientRect();
         startX = e.clientX;
         startY = e.clientY;
+        halfW = Math.min(rect.width / 2, window.innerWidth * 0.4);
+        halfH = Math.min(rect.height / 2, window.innerHeight * 0.4);
         origLeft = rect.left + rect.width / 2;
         origTop = rect.top + rect.height / 2;
 
@@ -863,9 +879,10 @@
       let newX = origLeft + dx;
       let newY = origTop + dy;
 
-      // Clamp within screen
-      newX = Math.max(30, Math.min(window.innerWidth - 30, newX));
-      newY = Math.max(30, Math.min(window.innerHeight - 30, newY));
+      const padX = Math.max(24, halfW);
+      const padY = Math.max(24, halfH);
+      newX = Math.max(padX, Math.min(window.innerWidth - padX, newX));
+      newY = Math.max(padY, Math.min(window.innerHeight - padY, newY));
 
       const leftPct = ((newX / window.innerWidth) * 100).toFixed(2) + '%';
       const topPct = ((newY / window.innerHeight) * 100).toFixed(2) + '%';
@@ -886,6 +903,9 @@
         activeDrag.classList.remove('is-dragging');
         activeDrag = null;
         saveSettingsToBackend();
+        const posPayload = { positions: settings.positions, layoutPreset: settings.layoutPreset };
+        tauriEmit('positions-updated', posPayload);
+        if (bus) bus.postMessage({ type: 'positions-updated', payload: posPayload });
       }
     });
   }
@@ -896,10 +916,7 @@
     isEditMode = active;
     document.body.classList.toggle('edit-mode', active);
     editModeBanner.classList.toggle('hidden', !active);
-
-    if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
-      window.__TAURI__.core.invoke('set_interactive', { interactive: active }).catch(() => {});
-    }
+    tauriInvoke('set_interactive', { interactive: active }).catch(() => {});
   }
 
   btnExitEdit.addEventListener('click', () => {
@@ -907,23 +924,19 @@
   });
 
   btnOpenSettingsFromBanner.addEventListener('click', () => {
-    if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
-      window.__TAURI__.core.invoke('open_settings_window').catch(() => {});
-    }
+    tauriInvoke('open_settings_window').catch(() => {});
   });
 
   // Settings Save & Load via Tauri
   function saveSettingsToBackend() {
-    if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
-      window.__TAURI__.core.invoke('save_settings', {
-        settingsJson: JSON.stringify(settings)
-      }).catch(err => console.error('Failed to save settings:', err));
-    }
+    tauriInvoke('save_settings', {
+      settingsJson: JSON.stringify(settings)
+    }).catch(err => console.error('Failed to save settings:', err));
   }
 
   function loadSettingsFromBackend() {
     if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
-      window.__TAURI__.core.invoke('load_settings')
+      tauriInvoke('load_settings')
         .then(jsonStr => {
           if (jsonStr && jsonStr !== '{}') {
             try {
@@ -942,17 +955,36 @@
     }
   }
 
-  // Main Loop
-  function tickLoop() {
-    updateClock();
-    if (settings.clockStyle === 'analog') {
-      requestAnimationFrame(tickLoop);
+  // Main Loop (pauses 60fps RAF when a fullscreen app/game is running)
+  let mainLoopTimer = null;
+  let mainLoopRaf = null;
+
+  function scheduleNextTick() {
+    if (mainLoopTimer !== null) {
+      clearTimeout(mainLoopTimer);
+      mainLoopTimer = null;
+    }
+    if (mainLoopRaf !== null) {
+      cancelAnimationFrame(mainLoopRaf);
+      mainLoopRaf = null;
+    }
+
+    if (isFullscreenAppActive) {
+      mainLoopTimer = setTimeout(tickLoop, 2000);
+    } else if (settings.clockStyle === 'analog') {
+      mainLoopRaf = requestAnimationFrame(tickLoop);
     } else {
-      // Align digital clock to top of next second
       const now = new Date();
       const delay = 1000 - now.getMilliseconds();
-      setTimeout(tickLoop, delay);
+      mainLoopTimer = setTimeout(tickLoop, delay);
     }
+  }
+
+  function tickLoop() {
+    mainLoopTimer = null;
+    mainLoopRaf = null;
+    updateClock();
+    scheduleNextTick();
   }
 
   // Initialize
@@ -962,55 +994,54 @@
 
   // Listen to Tauri events
   if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen) {
-    // Settings updated from settings window
     window.__TAURI__.event.listen('settings-updated', event => {
       if (event.payload) {
         settings = Object.assign({}, settings, event.payload);
         applySettings();
+        scheduleNextTick();
       }
     });
 
-    // Countdown commands from settings window
     window.__TAURI__.event.listen('cd-command', event => cdCommand(event.payload));
 
-    // Toggle edit mode
+    window.__TAURI__.event.listen('test-alarm', () => {
+      triggerAlarm(`${settings.alarmLabel || 'Alarm'} (Test)`);
+    });
+
     window.__TAURI__.event.listen('set-edit-mode', event => {
       setEditMode(!!event.payload);
     });
 
-    // Tray stopwatch toggle
     window.__TAURI__.event.listen('tray-sw-toggle', () => {
       if (swRunning) swPause(); else swStart();
     });
 
-    // Tray pomodoro toggle
     window.__TAURI__.event.listen('tray-pom-toggle', () => {
       if (pomRunning) pomPause(); else pomStart();
     });
 
-    // Fullscreen state changed (throttle rendering when fullscreen game/app is running)
     window.__TAURI__.event.listen('fullscreen-state-changed', event => {
       isFullscreenAppActive = !!event.payload;
-      if (isFullscreenAppActive) {
-        console.log('Fullscreen app active: throttling clock updates');
-      }
+      scheduleNextTick();
     });
   }
 
-  // Fallback channel between the two windows (works even if Tauri events are unavailable)
-  try {
-    const bus = new BroadcastChannel('clockly');
+  // Fallback BroadcastChannel between windows
+  if (bus) {
     bus.onmessage = e => {
       const msg = e.data;
       if (!msg) return;
       if (msg.type === 'settings' && msg.payload) {
         settings = Object.assign({}, settings, msg.payload);
         applySettings();
+        scheduleNextTick();
       } else if (msg.type === 'cd-command') {
         cdCommand(msg.payload);
+      } else if (msg.type === 'test-alarm') {
+        triggerAlarm(`${settings.alarmLabel || 'Alarm'} (Test)`);
       }
     };
-  } catch (e) { /* BroadcastChannel unavailable */ }
+  }
 
   // Escape key exits edit mode
   window.addEventListener('keydown', e => {
