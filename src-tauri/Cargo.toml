@@ -1,6 +1,6 @@
 [package]
 name = "clockly"
-version = "1.2.0"
+version = "1.2.1"
 description = "Clockly - Standalone desktop wallpaper clock for Windows"
 authors = ["Golam Mowla <https://github.com/golam-mowla>"]
 edition = "2024"

@@ -2,6 +2,12 @@
 
 All notable changes to **Clockly** are documented in this file.
 
+## [1.2.1] - 2026-12-11
+
+### Fixed
+- **Permanent Top White/Blue Bar Fix**: Installed a `SetWindowSubclass` hook (`WM_NCCALCSIZE`, `WM_NCPAINT`, `WM_NCACTIVATE`, `WM_ERASEBKGND`, `WM_DWMCOMPOSITIONCHANGED`) before first window reveal so Windows / `DefWindowProcW` can never paint a 23px non-client caption bar during startup, Edit Mode toggle, focus changes, or `SWP_FRAMECHANGED`.
+- **Window Creation & Style Hygiene**: Created the desktop overlay window hidden without `tao` fullscreen activation (`visible: false`, `fullscreen: false`), disabled DWM non-client rendering/transitions (`DWMWA_NCRENDERING_POLICY`, `DWMWA_TRANSITIONS_FORCEDISABLED`), and stripped `WS_EX_APPWINDOW` alongside caption/border style bits.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

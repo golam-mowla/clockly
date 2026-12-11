@@ -7,7 +7,7 @@ use tauri::{
     AppHandle, Emitter, Manager, WindowEvent, Wry,
 };
 use tauri_plugin_notification::NotificationExt;
-use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HWND, RECT};
+use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
     HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_SZ,
@@ -49,8 +49,70 @@ const DECORATION_BITS: isize = (WS_CAPTION
     | WS_DLGFRAME) as isize;
 
 // Extended style bits that draw a frame / edge around the window
-const DECORATION_EX_BITS: isize =
-    (WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_DLGMODALFRAME | WS_EX_STATICEDGE) as isize;
+const DECORATION_EX_BITS: isize = (WS_EX_WINDOWEDGE
+    | WS_EX_CLIENTEDGE
+    | WS_EX_DLGMODALFRAME
+    | WS_EX_STATICEDGE
+    | WS_EX_APPWINDOW) as isize;
+
+const WS_EX_APPWINDOW: u32 = 0x0004_0000;
+const WM_ERASEBKGND: u32 = 0x0014;
+const WM_NCDESTROY: u32 = 0x0082;
+const WM_NCCALCSIZE: u32 = 0x0083;
+const WM_NCPAINT: u32 = 0x0085;
+const WM_NCACTIVATE: u32 = 0x0086;
+const WM_DWMCOMPOSITIONCHANGED: u32 = 0x031E;
+const CLOCK_SUBCLASS_ID: usize = 0x434C_4B31;
+
+#[link(name = "comctl32")]
+unsafe extern "system" {
+    fn SetWindowSubclass(
+        hwnd: HWND,
+        pfn_subclass: Option<
+            unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM, usize, usize) -> LRESULT,
+        >,
+        u_id_subclass: usize,
+        dw_ref_data: usize,
+    ) -> i32;
+    fn DefSubclassProc(hwnd: HWND, u_msg: u32, w_param: WPARAM, l_param: LPARAM) -> LRESULT;
+    fn RemoveWindowSubclass(
+        hwnd: HWND,
+        pfn_subclass: Option<
+            unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM, usize, usize) -> LRESULT,
+        >,
+        u_id_subclass: usize,
+    ) -> i32;
+}
+
+unsafe extern "system" fn clock_subclass_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    u_id_subclass: usize,
+    _dw_ref_data: usize,
+) -> LRESULT {
+    match msg {
+        // Claim zero non-client area and block DefWindowProcW from painting any caption or border
+        WM_NCCALCSIZE | WM_NCPAINT => 0,
+        WM_NCACTIVATE | WM_ERASEBKGND => 1,
+        WM_DWMCOMPOSITIONCHANGED => {
+            apply_dwm_borderless(hwnd);
+            unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
+        }
+        WM_NCDESTROY => unsafe {
+            RemoveWindowSubclass(hwnd, Some(clock_subclass_proc), u_id_subclass);
+            DefSubclassProc(hwnd, msg, wparam, lparam)
+        },
+        _ => unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) },
+    }
+}
+
+fn install_borderless_subclass(hwnd: HWND) {
+    unsafe {
+        SetWindowSubclass(hwnd, Some(clock_subclass_proc), CLOCK_SUBCLASS_ID, 0);
+    }
+}
 
 #[repr(C)]
 #[allow(non_snake_case)]
@@ -89,9 +151,27 @@ fn target_screen_rect() -> (i32, i32, i32, i32) {
     }
 }
 
-/// Strips DWM borders, disables corner rounding, and extends the transparent glass frame.
+/// Strips DWM borders, disables corner rounding/NC rendering, and extends the transparent glass frame.
 fn apply_dwm_borderless(hwnd: HWND) {
     unsafe {
+        // DWMWA_NCRENDERING_POLICY = 2, DWMNCRP_DISABLED = 1
+        let ncrp_disabled: u32 = 1;
+        windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+            hwnd,
+            2,
+            &ncrp_disabled as *const _ as *const std::ffi::c_void,
+            std::mem::size_of::<u32>() as u32,
+        );
+
+        // DWMWA_TRANSITIONS_FORCEDISABLED = 3, TRUE = 1
+        let disable_transitions: u32 = 1;
+        windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+            hwnd,
+            3,
+            &disable_transitions as *const _ as *const std::ffi::c_void,
+            std::mem::size_of::<u32>() as u32,
+        );
+
         // DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_DONOTROUND = 1
         let do_not_round: u32 = 1;
         windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
@@ -826,7 +906,10 @@ pub fn run() {
                     unsafe {
                         SetWindowTextW(hwnd as HWND, to_wide("").as_ptr());
                     }
+                    install_borderless_subclass(hwnd as HWND);
                     embed_into_desktop(hwnd as HWND);
+                    set_click_through(hwnd as HWND, true);
+                    let _ = main_window.show();
                     set_click_through(hwnd as HWND, true);
                     ensure_clock_window(hwnd as HWND);
                 }

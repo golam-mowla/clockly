@@ -8,7 +8,7 @@
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-blue?logo=windows)
 ![Backend](https://img.shields.io/badge/Backend-Rust%20%28Tauri%20v2%29-orange?logo=rust)
-![Version](https://img.shields.io/badge/Version-1.2.0-indigo)
+![Version](https://img.shields.io/badge/Version-1.2.1-indigo)
 ![Memory](https://img.shields.io/badge/Memory-%3C%2050%20MB%20idle-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 

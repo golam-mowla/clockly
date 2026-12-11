@@ -1,6 +1,6 @@
 {
   "name": "clockly",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Fast, lightweight Windows wallpaper clock desktop app built with Tauri v2",
   "private": true,
   "scripts": {
