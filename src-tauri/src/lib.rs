@@ -763,6 +763,205 @@ fn exit_app(app: AppHandle) {
     app.exit(0);
 }
 
+#[repr(C)]
+#[allow(non_snake_case)]
+struct OpenFileNameW {
+    lStructSize: u32,
+    hwndOwner: HWND,
+    hInstance: isize,
+    lpstrFilter: *const u16,
+    lpstrCustomFilter: *mut u16,
+    nMaxCustFilter: u32,
+    nFilterIndex: u32,
+    lpstrFile: *mut u16,
+    nMaxFile: u32,
+    lpstrFileTitle: *mut u16,
+    nMaxFileTitle: u32,
+    lpstrInitialDir: *const u16,
+    lpstrTitle: *const u16,
+    Flags: u32,
+    nFileOffset: u16,
+    nFileExtension: u16,
+    lpstrDefExt: *const u16,
+    lCustData: isize,
+    lpfnHook: isize,
+    lpTemplateName: *const u16,
+    pvReserved: *mut std::ffi::c_void,
+    dwReserved: u32,
+    FlagsEx: u32,
+}
+
+#[link(name = "comdlg32")]
+unsafe extern "system" {
+    fn GetOpenFileNameW(lpofn: *mut OpenFileNameW) -> i32;
+}
+
+fn to_wide_filter(segments: &[&str]) -> Vec<u16> {
+    let mut out = Vec::new();
+    for seg in segments {
+        out.extend(seg.encode_utf16());
+        out.push(0);
+    }
+    out.push(0);
+    out
+}
+
+fn parse_ofn_paths(buf: &[u16], allow_multi: bool) -> Vec<String> {
+    if !allow_multi {
+        let len = buf.iter().position(|&c| c == 0).unwrap_or(0);
+        if len == 0 {
+            return Vec::new();
+        }
+        return vec![String::from_utf16_lossy(&buf[..len])];
+    }
+
+    let mut parts: Vec<String> = Vec::new();
+    let mut start = 0;
+    for (i, &ch) in buf.iter().enumerate() {
+        if ch == 0 {
+            if i == start {
+                break;
+            }
+            parts.push(String::from_utf16_lossy(&buf[start..i]));
+            start = i + 1;
+        }
+    }
+    if parts.len() <= 1 {
+        return parts;
+    }
+    let dir = PathBuf::from(&parts[0]);
+    parts[1..]
+        .iter()
+        .map(|name| dir.join(name).to_string_lossy().to_string())
+        .collect()
+}
+
+#[tauri::command]
+async fn pick_media_file(
+    app: AppHandle,
+    kind: String,
+    allow_multi: Option<bool>,
+) -> Result<Vec<String>, String> {
+    let owner_hwnd = app
+        .get_webview_window("settings")
+        .and_then(|w| w.hwnd().ok())
+        .map(|h| h.0 as usize)
+        .unwrap_or(0);
+    let multi = allow_multi.unwrap_or(false);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let (title_str, filter_segs): (&str, &[&str]) = match kind.as_str() {
+            "image" => (
+                "Select Wallpaper Image",
+                &[
+                    "Image Files (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp)",
+                    "*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp",
+                    "All Files (*.*)",
+                    "*.*",
+                ],
+            ),
+            "video" => (
+                "Select Live Video Wallpaper",
+                &[
+                    "Video Files (*.mp4;*.webm;*.mkv;*.mov)",
+                    "*.mp4;*.webm;*.mkv;*.mov",
+                    "All Files (*.*)",
+                    "*.*",
+                ],
+            ),
+            "html" => (
+                "Select HTML Wallpaper File",
+                &[
+                    "HTML Files (*.html;*.htm)",
+                    "*.html;*.htm",
+                    "All Files (*.*)",
+                    "*.*",
+                ],
+            ),
+            "audio" => (
+                "Select Audio / Music File",
+                &[
+                    "Audio Files (*.mp3;*.wav;*.ogg;*.m4a;*.flac;*.aac;*.opus)",
+                    "*.mp3;*.wav;*.ogg;*.m4a;*.flac;*.aac;*.opus",
+                    "All Files (*.*)",
+                    "*.*",
+                ],
+            ),
+            _ => ("Select File", &["All Files (*.*)", "*.*"]),
+        };
+
+        let filter = to_wide_filter(filter_segs);
+        let title = to_wide(title_str);
+        let mut file_buf = vec![0u16; 32768];
+
+        // OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR (+ OFN_ALLOWMULTISELECT)
+        let mut flags: u32 = 0x0008_0000 | 0x0000_1000 | 0x0000_0800 | 0x0000_0008;
+        if multi {
+            flags |= 0x0000_0200;
+        }
+
+        let mut ofn = OpenFileNameW {
+            lStructSize: std::mem::size_of::<OpenFileNameW>() as u32,
+            hwndOwner: owner_hwnd as HWND,
+            hInstance: 0,
+            lpstrFilter: filter.as_ptr(),
+            lpstrCustomFilter: std::ptr::null_mut(),
+            nMaxCustFilter: 0,
+            nFilterIndex: 1,
+            lpstrFile: file_buf.as_mut_ptr(),
+            nMaxFile: file_buf.len() as u32,
+            lpstrFileTitle: std::ptr::null_mut(),
+            nMaxFileTitle: 0,
+            lpstrInitialDir: std::ptr::null(),
+            lpstrTitle: title.as_ptr(),
+            Flags: flags,
+            nFileOffset: 0,
+            nFileExtension: 0,
+            lpstrDefExt: std::ptr::null(),
+            lCustData: 0,
+            lpfnHook: 0,
+            lpTemplateName: std::ptr::null(),
+            pvReserved: std::ptr::null_mut(),
+            dwReserved: 0,
+            FlagsEx: 0,
+        };
+
+        let ok = unsafe { GetOpenFileNameW(&mut ofn) };
+        if ok != 0 {
+            Ok(parse_ofn_paths(&file_buf, multi))
+        } else {
+            Ok(Vec::new())
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn save_custom_html_wallpaper(html_content: String) -> Result<String, String> {
+    let file = app_data_dir()?.join("custom-wallpaper.html");
+    atomic_write_app_file("custom-wallpaper.html", &html_content)?;
+    Ok(file.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn set_settings_window_theme(app: AppHandle, dark: bool) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("settings") {
+        if let Ok(hwnd_raw) = win.hwnd() {
+            let val: u32 = if dark { 1 } else { 0 };
+            unsafe {
+                windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+                    hwnd_raw.0 as HWND,
+                    20,
+                    &val as *const _ as *const std::ffi::c_void,
+                    std::mem::size_of::<u32>() as u32,
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // 1. Single instance check via Win32 named mutex
@@ -817,6 +1016,8 @@ pub fn run() {
                 MenuItemBuilder::with_id("sw_toggle", "Start/Pause Stopwatch").build(app)?;
             let pom_toggle_i =
                 MenuItemBuilder::with_id("pom_toggle", "Start/Pause Pomodoro").build(app)?;
+            let bgm_toggle_i =
+                MenuItemBuilder::with_id("bgm_toggle", "Play / Pause BGM").build(app)?;
             let sep2 = PredefinedMenuItem::separator(app)?;
             let autostart_label = if get_autostart() {
                 "Run at Startup [Enabled]"
@@ -842,6 +1043,7 @@ pub fn run() {
                     &sep1,
                     &sw_toggle_i,
                     &pom_toggle_i,
+                    &bgm_toggle_i,
                     &sep2,
                     &autostart_i,
                     &sep3,
@@ -873,6 +1075,9 @@ pub fn run() {
                     }
                     "pom_toggle" => {
                         let _ = app_h.emit("tray-pom-toggle", ());
+                    }
+                    "bgm_toggle" => {
+                        let _ = app_h.emit("tray-bgm-toggle", ());
                     }
                     "autostart" => {
                         let next = !get_autostart();
@@ -1002,6 +1207,9 @@ pub fn run() {
             exit_app,
             load_cd_state,
             save_cd_state,
+            pick_media_file,
+            save_custom_html_wallpaper,
+            set_settings_window_theme,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Clockly");

@@ -7,928 +7,973 @@
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="settings.css">
 </head>
-<body>
+<body class="ui-theme-dark">
   <div class="settings-shell">
-    
+
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
       <div class="app-brand">
-        <div class="brand-icon"><img src="logo.png" alt="Clockly" style="width:100%;height:100%;border-radius:inherit;display:block"></div>
+        <div class="brand-icon">
+          <img src="logo.png" alt="Clockly">
+        </div>
         <div class="brand-meta">
           <span class="brand-title">Clockly</span>
-          <span class="brand-version" id="sidebarVersion">v1.2.1</span>
+          <span class="brand-version" id="sidebarVersion">v1.3.0</span>
         </div>
       </div>
 
       <nav class="nav-menu">
-        <button class="nav-item active" data-tab="general">
-          <span class="nav-icon">⚙</span> General
+        <div class="nav-section-label">Workspace</div>
+        <button class="nav-item active" data-tab="general" data-title="General Settings">
+          <span class="nav-icon">⚙</span><span>General</span>
         </button>
-        <button class="nav-item" data-tab="clock">
-          <span class="nav-icon">🕒</span> Clock
+        <button class="nav-item" data-tab="wallpaper" data-title="Wallpaper & Live Media">
+          <span class="nav-icon">🖼</span><span>Wallpaper</span>
         </button>
-        <button class="nav-item" data-tab="dual">
-          <span class="nav-icon">🌍</span> Dual Clock
+        <button class="nav-item" data-tab="texts" data-title="Custom Text Widgets">
+          <span class="nav-icon">✍</span><span>Custom Texts</span>
         </button>
-        <button class="nav-item" data-tab="stopwatch">
-          <span class="nav-icon">⏱</span> Stopwatch
+
+        <div class="nav-section-label">Widgets</div>
+        <button class="nav-item" data-tab="clock" data-title="Clock & Date">
+          <span class="nav-icon">🕒</span><span>Clock</span>
         </button>
-        <button class="nav-item" data-tab="pomodoro">
-          <span class="nav-icon">🍅</span> Pomodoro
+        <button class="nav-item" data-tab="dual" data-title="Dual World Clock">
+          <span class="nav-icon">🌍</span><span>Dual Clock</span>
         </button>
-        <button class="nav-item" data-tab="countdown">
-          <span class="nav-icon"><svg class="hg" viewBox="0 0 64 64" aria-hidden="true">
-<defs><clipPath id="hgNav"><path d="M18 8 H46 V14 C46 24 37 29 33.5 32 C37 35 46 40 46 50 V56 H18 V50 C18 40 27 35 30.5 32 C27 29 18 24 18 14 Z"/></clipPath>
-<linearGradient id="hgNavg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
-<g class="hg-body"><path class="hg-glass" d="M18 8 H46 V14 C46 24 37 29 33.5 32 C37 35 46 40 46 50 V56 H18 V50 C18 40 27 35 30.5 32 C27 29 18 24 18 14 Z"/>
-<g clip-path="url(#hgNav)"><rect class="hg-sand-top" x="18" y="8" width="28" height="24" fill="url(#hgNavg)"/><rect class="hg-sand-bot" x="18" y="32" width="28" height="24" fill="url(#hgNavg)"/><line class="hg-stream" x1="32" y1="31" x2="32" y2="56"/></g>
-<rect class="hg-cap" x="13" y="4" width="38" height="5" rx="2.5"/><rect class="hg-cap" x="13" y="55" width="38" height="5" rx="2.5"/></g></svg></span> Countdown
+        <button class="nav-item" data-tab="stopwatch" data-title="Stopwatch">
+          <span class="nav-icon">⏱</span><span>Stopwatch</span>
         </button>
-        <button class="nav-item" data-tab="alarm">
-          <span class="nav-icon">⏰</span> Alarm
+        <button class="nav-item" data-tab="pomodoro" data-title="Pomodoro Focus Timer">
+          <span class="nav-icon">🍅</span><span>Pomodoro</span>
         </button>
-        <button class="nav-item" data-tab="appearance">
-          <span class="nav-icon">🎨</span> Appearance
+        <button class="nav-item" data-tab="countdown" data-title="Countdown Timer">
+          <span class="nav-icon">⏳</span><span>Countdown</span>
         </button>
-        <button class="nav-item" data-tab="position">
-          <span class="nav-icon">📐</span> Position & Layout
+        <button class="nav-item" data-tab="alarm" data-title="Daily Alarm">
+          <span class="nav-icon">⏰</span><span>Alarm</span>
         </button>
-        <button class="nav-item" data-tab="about">
-          <span class="nav-icon">ℹ</span> About
+
+        <div class="nav-section-label">Audio &amp; Style</div>
+        <button class="nav-item" data-tab="audio" data-title="Sound, SFX & Music">
+          <span class="nav-icon">🎵</span><span>Sound &amp; BGM</span>
+        </button>
+        <button class="nav-item" data-tab="appearance" data-title="Appearance & Section Styling">
+          <span class="nav-icon">🎨</span><span>Appearance</span>
+        </button>
+        <button class="nav-item" data-tab="position" data-title="Position & Layout">
+          <span class="nav-icon">📐</span><span>Position &amp; Layout</span>
+        </button>
+        <button class="nav-item" data-tab="about" data-title="About Clockly">
+          <span class="nav-icon">ℹ</span><span>About</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
         <button id="btnEnterEditMode" class="btn-action btn-edit-mode">
-          <span>✨</span> Drag & Reposition
+          <span>✨</span><span>Drag &amp; Reposition</span>
         </button>
       </div>
     </aside>
 
     <!-- Main Content Area -->
-    <main class="content-panel">
-
-      <!-- ================= 1. GENERAL TAB ================= -->
-      <section id="tab-general" class="tab-pane active">
-        <h2 class="pane-title">General Settings</h2>
-        <p class="pane-subtitle">Manage system behavior, Windows startup, and configuration backup.</p>
-
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Run at Windows Startup</label>
-              <span class="setting-desc">Launch Clockly silently in the tray when your PC boots</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkAutostart">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Click-through Desktop Mode</label>
-              <span class="setting-desc">Pass all mouse clicks through to desktop icons and wallpaper</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkClickThrough" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Wallpaper Layer Embedding</label>
-              <span class="setting-desc">Desktop layer placement (Behind icons, above wallpaper)</span>
-            </div>
-            <span class="badge badge-success" id="desktopLayerBadge">Active</span>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Span All Monitors</label>
-              <span class="setting-desc">Extend clock canvas across multi-monitor setups instead of primary monitor only</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkMultiMonitor">
-              <span class="slider"></span>
-            </label>
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span id="topbarTitle" class="topbar-title">General Settings</span>
+          <span id="desktopLayerBadge" class="topbar-pill">Desktop Layer</span>
+        </div>
+        <div class="topbar-right">
+          <div class="segment-control theme-quick-switch" title="Settings Interface Theme">
+            <button class="seg-btn" data-ui-theme="light" title="Light Mode">☀ Light</button>
+            <button class="seg-btn" data-ui-theme="dark" title="Night Mode">🌙 Night</button>
+            <button class="seg-btn active" data-ui-theme="system" title="Follow Windows System">💻 System</button>
           </div>
         </div>
+      </header>
 
-        <h3 class="group-header">Backup & Synchronization</h3>
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Configuration Storage</label>
-              <span class="setting-desc" id="appDataPathText">AppData/Roaming/Clockly/settings.json</span>
+      <main class="content-panel">
+
+        <!-- ================= GENERAL TAB ================= -->
+        <section id="tab-general" class="tab-pane active">
+          <h2 class="pane-title">General Settings</h2>
+          <p class="pane-subtitle">Configure system startup, desktop interaction, UI theme, and backups.</p>
+
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Run at Windows Startup</label>
+                <span class="setting-desc">Launch Clockly silently in the tray when your PC boots</span>
+              </div>
+              <label class="toggle"><input type="checkbox" id="chkAutostart"><span class="slider"></span></label>
             </div>
-            <div class="button-group">
-              <button id="btnExportSettings" class="btn-secondary">Export JSON</button>
-              <button id="btnImportSettings" class="btn-secondary">Import JSON</button>
-              <input type="file" id="fileImportInput" accept=".json" style="display:none">
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Click-Through Mode</label>
+                <span class="setting-desc">Mouse clicks pass through widgets to desktop icons &amp; files</span>
+              </div>
+              <label class="toggle"><input type="checkbox" id="chkClickThrough" checked><span class="slider"></span></label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Span Across All Monitors</label>
+                <span class="setting-desc">Cover the full virtual desktop when using multiple displays</span>
+              </div>
+              <label class="toggle"><input type="checkbox" id="chkMultiMonitor"><span class="slider"></span></label>
             </div>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Reset Defaults</label>
-              <span class="setting-desc">Revert all appearance and clock settings back to original defaults</span>
+          <h3 class="group-header">Interface Theme &amp; Look</h3>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Settings Theme Mode</label>
+                <span class="setting-desc">Switch between Light, Night, or automatic Windows System theme</span>
+              </div>
+              <div class="segment-control">
+                <button class="seg-btn" data-ui-theme="light">Light</button>
+                <button class="seg-btn" data-ui-theme="dark">Night</button>
+                <button class="seg-btn active" data-ui-theme="system">System</button>
+              </div>
             </div>
-            <button id="btnResetSettings" class="btn-danger">Reset to Defaults</button>
-          </div>
-        </div>
-      </section>
 
-      <!-- ================= 2. CLOCK TAB ================= -->
-      <section id="tab-clock" class="tab-pane">
-        <h2 class="pane-title">Clock Settings</h2>
-        <p class="pane-subtitle">Format, time display style, seconds, and date presentation.</p>
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">UI Accent Color</label>
+                <span class="setting-desc">Customize buttons, active tabs, sliders, and highlights</span>
+              </div>
+              <div class="color-combo">
+                <div class="swatch-row">
+                  <button class="swatch-btn" data-ui-accent="#3b82f6" style="background:#3b82f6" title="Cobalt"></button>
+                  <button class="swatch-btn" data-ui-accent="#6366f1" style="background:#6366f1" title="Indigo"></button>
+                  <button class="swatch-btn" data-ui-accent="#06b6d4" style="background:#06b6d4" title="Cyan"></button>
+                  <button class="swatch-btn" data-ui-accent="#10b981" style="background:#10b981" title="Emerald"></button>
+                  <button class="swatch-btn" data-ui-accent="#f59e0b" style="background:#f59e0b" title="Amber"></button>
+                  <button class="swatch-btn" data-ui-accent="#ec4899" style="background:#ec4899" title="Rose"></button>
+                </div>
+                <input type="color" id="colUiAccent" value="#3b82f6" class="input-color">
+              </div>
+            </div>
 
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Show Main Clock</label>
-              <span class="setting-desc">Toggle the central time display on your wallpaper</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowClock" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Clock Display Style</label>
-              <span class="setting-desc">Switch between digital numbers and a sleek analog dial</span>
-            </div>
-            <div class="segment-control">
-              <button class="seg-btn active" data-val="digital" id="btnStyleDigital">Digital</button>
-              <button class="seg-btn" data-val="analog" id="btnStyleAnalog">Analog</button>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Time Format</label>
-              <span class="setting-desc">12-hour (AM/PM) or military 24-hour mode</span>
-            </div>
-            <div class="segment-control">
-              <button class="seg-btn active" data-val="12" id="btnFmt12">12 Hour</button>
-              <button class="seg-btn" data-val="24" id="btnFmt24">24 Hour</button>
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">UI Layout Density</label>
+                <span class="setting-desc">Choose comfortable spacing or compact cards</span>
+              </div>
+              <div class="segment-control">
+                <button class="seg-btn active" id="btnDensityComfy">Comfortable</button>
+                <button class="seg-btn" id="btnDensityCompact">Compact</button>
+              </div>
             </div>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Show AM / PM Tag</label>
-              <span class="setting-desc">Display AM or PM suffix in 12-hour mode</span>
+          <h3 class="group-header">Configuration Backup</h3>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Export / Import Settings</label>
+                <span class="setting-desc">Save or restore your full Clockly layout, wallpapers &amp; custom texts</span>
+              </div>
+              <div class="btn-group">
+                <button id="btnExportSettings" class="btn-secondary">Export JSON</button>
+                <button id="btnImportSettings" class="btn-secondary">Import JSON</button>
+                <input type="file" id="fileImportInput" accept=".json" style="display:none">
+              </div>
             </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowAmPm" checked>
-              <span class="slider"></span>
-            </label>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Reset All Settings</label>
+                <span class="setting-desc">Restore everything to factory defaults</span>
+              </div>
+              <button id="btnResetSettings" class="btn-danger">Reset Defaults</button>
+            </div>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Show Seconds</label>
-              <span class="setting-desc">Display live ticking seconds</span>
+          <div class="info-banner">
+            <span class="info-icon">💾</span>
+            <span>All settings &amp; media paths stay locally in <code id="appDataPathText">AppData\Roaming\Clockly\settings.json</code>.</span>
+          </div>
+        </section>
+
+        <!-- ================= WALLPAPER & LIVE WALLPAPER TAB ================= -->
+        <section id="tab-wallpaper" class="tab-pane">
+          <h2 class="pane-title">Wallpaper &amp; Live Wallpaper</h2>
+          <p class="pane-subtitle">Use your existing Windows wallpaper or render an Image, Live Video, or interactive HTML file behind your clock.</p>
+
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Wallpaper Source Mode</label>
+                <span class="setting-desc">Choose transparent desktop overlay or Clockly's built-in wallpaper engine</span>
+              </div>
+              <div class="segment-control">
+                <button class="seg-btn active" data-wp-mode="none">Transparent</button>
+                <button class="seg-btn" data-wp-mode="image">Image</button>
+                <button class="seg-btn" data-wp-mode="video">Live Video</button>
+                <button class="seg-btn" data-wp-mode="html">HTML File</button>
+              </div>
             </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowSeconds" checked>
-              <span class="slider"></span>
-            </label>
+
+            <!-- Image Mode Controls -->
+            <div class="wp-panel hidden" id="wpPanelImage">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label">Wallpaper Image / GIF</label>
+                  <span class="setting-desc">Select a local PNG, JPG, WebP, or animated GIF</span>
+                </div>
+                <div class="path-picker">
+                  <input type="text" id="txtWpImagePath" class="input-text" placeholder="Path to image file...">
+                  <button id="btnBrowseWpImage" class="btn-primary">Browse</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Video Mode Controls -->
+            <div class="wp-panel hidden" id="wpPanelVideo">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label">Live Video File (.mp4 / .webm)</label>
+                  <span class="setting-desc">Loops smoothly behind your widgets and pauses in fullscreen apps</span>
+                </div>
+                <div class="path-picker">
+                  <input type="text" id="txtWpVideoPath" class="input-text" placeholder="Path to video file...">
+                  <button id="btnBrowseWpVideo" class="btn-primary">Browse</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label">Video Audio Volume</label>
+                  <span class="setting-desc">Keep at 0% for silent live wallpaper</span>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="rngWpVideoVol" min="0" max="100" step="5" value="0">
+                  <span class="slider-val" id="valWpVideoVol">0%</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label">Playback Speed</label>
+                  <span class="setting-desc">Slow-motion or sped-up video loop</span>
+                </div>
+                <div class="slider-control">
+                  <input type="range" id="rngWpVideoSpeed" min="0.25" max="2" step="0.25" value="1">
+                  <span class="slider-val" id="valWpVideoSpeed">1.00x</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- HTML Live Wallpaper Controls -->
+            <div class="wp-panel hidden" id="wpPanelHtml">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label">HTML Wallpaper Source</label>
+                  <span class="setting-desc">Pick a built-in canvas scene, a local .html file, or paste custom HTML</span>
+                </div>
+                <div class="segment-control">
+                  <button class="seg-btn active" data-html-src="preset">Presets</button>
+                  <button class="seg-btn" data-html-src="file">Local .html File</button>
+                  <button class="seg-btn" data-html-src="inline">Custom HTML</button>
+                </div>
+              </div>
+
+              <div class="setting-row" id="rowWpHtmlPreset">
+                <div class="setting-info">
+                  <label class="setting-label">Live Canvas Preset</label>
+                  <span class="setting-desc">Offline GPU-friendly animated HTML5 scenes</span>
+                </div>
+                <select id="selWpHtmlPreset" class="select-box">
+                  <option value="aurora">Aurora Gradient Mesh</option>
+                  <option value="starfield">Deep Space Starfield</option>
+                  <option value="waves">Ambient Neon Waves</option>
+                  <option value="matrix">Emerald Digital Rain</option>
+                </select>
+              </div>
+
+              <div class="setting-row hidden" id="rowWpHtmlFile">
+                <div class="setting-info">
+                  <label class="setting-label">Local HTML File</label>
+                  <span class="setting-desc">Choose any .html / .htm live wallpaper file on your PC</span>
+                </div>
+                <div class="path-picker">
+                  <input type="text" id="txtWpHtmlFile" class="input-text" placeholder="C:\Wallpapers\scene.html">
+                  <button id="btnBrowseWpHtml" class="btn-primary">Browse .html</button>
+                </div>
+              </div>
+
+              <div class="setting-row stack hidden" id="rowWpHtmlInline">
+                <div class="setting-info">
+                  <label class="setting-label">Custom HTML / CSS / JS Code</label>
+                  <span class="setting-desc">Write or paste a self-contained HTML wallpaper and click Apply</span>
+                </div>
+                <textarea id="txtWpHtmlInline" class="input-textarea" rows="6" placeholder="<!DOCTYPE html><html><body style='background:#0f172a'>...</body></html>"></textarea>
+                <div class="btn-group" style="margin-top:8px">
+                  <button id="btnApplyInlineHtml" class="btn-primary">Apply HTML</button>
+                  <button id="btnSaveInlineHtmlFile" class="btn-secondary">Save as File in AppData</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label class="setting-label">Interactive HTML in Edit Mode</label>
+                  <span class="setting-desc">Forward mouse hover/clicks to the HTML canvas when Edit Mode is open</span>
+                </div>
+                <label class="toggle"><input type="checkbox" id="chkWpHtmlInteractive"><span class="slider"></span></label>
+              </div>
+            </div>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Main Clock Scale</label>
-              <span class="setting-desc">Adjust the size of the clock display</span>
+          <h3 class="group-header">Wallpaper Visual Adjustments</h3>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Scaling / Fit Mode</label>
+                <span class="setting-desc">How image or video fills your display</span>
+              </div>
+              <select id="selWpFit" class="select-box">
+                <option value="cover">Cover (Fill Screen)</option>
+                <option value="contain">Contain (Fit Whole)</option>
+                <option value="fill">Stretch to Fill</option>
+              </select>
             </div>
-            <div class="slider-control">
-              <input type="range" id="rngClockScale" min="0.4" max="2.0" step="0.05" value="1.0">
-              <span class="slider-val" id="valClockScale">1.0x</span>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Wallpaper Opacity</label>
+                <span class="setting-desc">Blend with underlying Windows wallpaper</span>
+              </div>
+              <div class="slider-control">
+                <input type="range" id="rngWpOpacity" min="10" max="100" step="5" value="100">
+                <span class="slider-val" id="valWpOpacity">100%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Background Blur</label>
+                <span class="setting-desc">Soft depth-of-field blur behind the clock</span>
+              </div>
+              <div class="slider-control">
+                <input type="range" id="rngWpBlur" min="0" max="30" step="1" value="0">
+                <span class="slider-val" id="valWpBlur">0px</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Brightness</label>
+                <span class="setting-desc">Adjust wallpaper luminance</span>
+              </div>
+              <div class="slider-control">
+                <input type="range" id="rngWpBrightness" min="30" max="150" step="5" value="100">
+                <span class="slider-val" id="valWpBrightness">100%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Dark Contrast Dimming</label>
+                <span class="setting-desc">Subtle dark tint overlay so white clocks pop cleanly</span>
+              </div>
+              <div class="slider-control">
+                <input type="range" id="rngWpDim" min="0" max="80" step="5" value="15">
+                <span class="slider-val" id="valWpDim">15%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label class="setting-label">Pause Live Wallpaper in Games / Fullscreen</label>
+                <span class="setting-desc">Automatically pauses video &amp; HTML loops to keep CPU/GPU at 0%</span>
+              </div>
+              <label class="toggle"><input type="checkbox" id="chkWpPauseFs" checked><span class="slider"></span></label>
             </div>
           </div>
-        </div>
+        </section>
 
-        <h3 class="group-header">Date Settings</h3>
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Show Date</label>
-              <span class="setting-desc">Display the current calendar date</span>
+        <!-- ================= CUSTOM TEXTS TAB ================= -->
+        <section id="tab-texts" class="tab-pane">
+          <div class="pane-header-row">
+            <div>
+              <h2 class="pane-title">Custom Text Widgets</h2>
+              <p class="pane-subtitle">Add quotes, reminders, headings, or decorative labels anywhere on your wallpaper. Drag them in Edit Mode!</p>
             </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowDate" checked>
-              <span class="slider"></span>
-            </label>
+            <button id="btnAddCustomText" class="btn-primary">+ Add Text</button>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Show Weekday</label>
-              <span class="setting-desc">Include the day of week (e.g. SATURDAY)</span>
+          <div id="customTextList" class="dynamic-card-list"></div>
+        </section>
+
+        <!-- ================= CLOCK TAB ================= -->
+        <section id="tab-clock" class="tab-pane">
+          <div class="pane-header-row">
+            <div>
+              <h2 class="pane-title">Clock &amp; Date</h2>
+              <p class="pane-subtitle">Customize your primary digital or analog timepiece and date display.</p>
             </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowWeekday" checked>
-              <span class="slider"></span>
-            </label>
+            <button class="btn-secondary btn-jump-section" data-jump-section="clock">🎨 Style Clock Section</button>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Date Format</label>
-              <span class="setting-desc">Select how the date numbers and month appear</span>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Main Clock</label><span class="setting-desc">Toggle primary timepiece</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowClock" checked><span class="slider"></span></label>
             </div>
-            <select id="selDateFormat" class="select-box">
-              <option value="DD MMMM YYYY">14 NOVEMBER 2026</option>
-              <option value="YYYY-MM-DD">2026-11-14 (ISO)</option>
-              <option value="MM/DD/YYYY">11/14/2026 (US)</option>
-              <option value="DD/MM/YYYY">14/11/2026 (EU/UK)</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= 3. DUAL CLOCK TAB ================= -->
-      <section id="tab-dual" class="tab-pane">
-        <h2 class="pane-title">Dual Clock</h2>
-        <p class="pane-subtitle">Keep track of a second timezone anywhere in the world.</p>
-
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Enable Dual Clock</label>
-              <span class="setting-desc">Show a secondary timezone clock on the desktop</span>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Clock Style</label><span class="setting-desc">Digital typography or SVG analog dial</span></div>
+              <div class="segment-control">
+                <button class="seg-btn active" id="btnStyleDigital">Digital</button>
+                <button class="seg-btn" id="btnStyleAnalog">Analog</button>
+              </div>
             </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowDual" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Custom City / Timezone Label</label>
-              <span class="setting-desc">Label shown above the secondary clock</span>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Time Format</label><span class="setting-desc">12-hour or 24-hour</span></div>
+              <div class="segment-control">
+                <button class="seg-btn active" id="btnFmt12">12-Hour</button>
+                <button class="seg-btn" id="btnFmt24">24-Hour</button>
+              </div>
             </div>
-            <input type="text" id="txtDualLabel" class="input-text" value="LONDON" placeholder="e.g. LONDON, TOKYO, DHAKA">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show AM / PM</label><span class="setting-desc">Visible in 12-hour mode</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowAmPm" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Seconds</label><span class="setting-desc">Display seconds next to minutes</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowSeconds" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Main Clock Scale</label><span class="setting-desc">Independent multiplier</span></div>
+              <div class="slider-control">
+                <input type="range" id="rngClockScale" min="0.5" max="2.5" step="0.05" value="1">
+                <span class="slider-val" id="valClockScale">1.00x</span>
+              </div>
+            </div>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Search Timezone</label>
-              <span class="setting-desc">Filter and select any world IANA timezone</span>
+          <div class="pane-header-row" style="margin-top:20px;margin-bottom:8px">
+            <h3 class="group-header" style="margin:0">Date Display</h3>
+            <button class="btn-secondary btn-jump-section" data-jump-section="date">🎨 Style Date Section</button>
+          </div>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Date</label><span class="setting-desc">Display current date</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowDate" checked><span class="slider"></span></label>
             </div>
-            <div class="tz-picker-wrap">
-              <input type="text" id="txtTzSearch" class="input-text" placeholder="Search city or timezone (e.g. Dhaka, Tokyo)...">
-              <select id="selDualTimezone" class="select-box">
-                <option value="Europe/London">London (GMT / BST)</option>
-                <option value="Asia/Dhaka">Dhaka (UTC+6)</option>
-                <option value="America/New_York">New York (EST / EDT)</option>
-                <option value="America/Los_Angeles">Los Angeles / Pacific (PST / PDT)</option>
-                <option value="America/Chicago">Chicago / Central (CST / CDT)</option>
-                <option value="Asia/Tokyo">Tokyo (JST, UTC+9)</option>
-                <option value="Europe/Paris">Paris / Berlin (CET / CEST)</option>
-                <option value="Asia/Dubai">Dubai (GST, UTC+4)</option>
-                <option value="Asia/Singapore">Singapore (SGT, UTC+8)</option>
-                <option value="Australia/Sydney">Sydney (AEST / AEDT)</option>
-                <option value="UTC">UTC (Coordinated Universal Time)</option>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Weekday</label><span class="setting-desc">Prefix with day name</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowWeekday" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Date Format</label><span class="setting-desc">Select preferred style</span></div>
+              <select id="selDateFormat" class="select-box">
+                <option value="DD MMMM YYYY">14 NOVEMBER 2026</option>
+                <option value="YYYY-MM-DD">2026-11-14</option>
+                <option value="MM/DD/YYYY">11/14/2026</option>
+                <option value="DD/MM/YYYY">14/11/2026</option>
               </select>
             </div>
           </div>
+        </section>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Dual Clock 12h/24h</label>
-              <span class="setting-desc">Format for the dual clock display</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkDualHour12" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= 4. STOPWATCH TAB ================= -->
-      <section id="tab-stopwatch" class="tab-pane">
-        <h2 class="pane-title">Stopwatch</h2>
-        <p class="pane-subtitle">Precision desktop stopwatch with millisecond timing and laps.</p>
-
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Enable Stopwatch</label>
-              <span class="setting-desc">Show the stopwatch widget on your wallpaper</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowStopwatch" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Frosted Glass Background</label>
-              <span class="setting-desc">Wrap stopwatch in a translucent glassmorphism card</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkStopwatchGlass" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= 5. POMODORO TAB ================= -->
-      <section id="tab-pomodoro" class="tab-pane">
-        <h2 class="pane-title">Pomodoro Timer</h2>
-        <p class="pane-subtitle">Boost focus with customizable intervals, auto-cycle, and audio alerts.</p>
-
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Enable Pomodoro Widget</label>
-              <span class="setting-desc">Show Pomodoro card on desktop</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowPomodoro" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Frosted Glass Background</label>
-              <span class="setting-desc">Wrap Pomodoro in a translucent glassmorphism card</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkPomodoroGlass" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Focus Duration</label>
-              <span class="setting-desc">Work interval in minutes (default: 25)</span>
-            </div>
-            <div class="number-input-wrap">
-              <input type="number" id="numPomFocus" class="input-number" min="1" max="90" value="25">
-              <span>min</span>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Short Break Duration</label>
-              <span class="setting-desc">Rest interval in minutes (default: 5)</span>
-            </div>
-            <div class="number-input-wrap">
-              <input type="number" id="numPomShort" class="input-number" min="1" max="30" value="5">
-              <span>min</span>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Long Break Duration</label>
-              <span class="setting-desc">Extended break in minutes (default: 15)</span>
-            </div>
-            <div class="number-input-wrap">
-              <input type="number" id="numPomLong" class="input-number" min="1" max="60" value="15">
-              <span>min</span>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Long Break Interval</label>
-              <span class="setting-desc">Focus sessions before triggering a long break (default: 4)</span>
-            </div>
-            <div class="number-input-wrap">
-              <input type="number" id="numPomInterval" class="input-number" min="2" max="10" value="4">
-              <span>sessions</span>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Auto-Cycle Sessions</label>
-              <span class="setting-desc">Automatically transition to breaks and focus cycles</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkPomAutoCycle" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Sound Chime on Finish</label>
-              <span class="setting-desc">Play gentle harmonic bell chime when timer ends</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkPomSound" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Windows Native Notification</label>
-              <span class="setting-desc">Show notification banner in Windows Action Center</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkPomNotification" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= COUNTDOWN TAB ================= -->
-      <section id="tab-countdown" class="tab-pane">
-        <div class="cd-hero">
-          <button id="btnCdHero" class="cd-hero-icon" title="Click me"><svg class="hg" viewBox="0 0 64 64" aria-hidden="true">
-<defs><clipPath id="hgHero"><path d="M18 8 H46 V14 C46 24 37 29 33.5 32 C37 35 46 40 46 50 V56 H18 V50 C18 40 27 35 30.5 32 C27 29 18 24 18 14 Z"/></clipPath>
-<linearGradient id="hgHerog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
-<g class="hg-body"><path class="hg-glass" d="M18 8 H46 V14 C46 24 37 29 33.5 32 C37 35 46 40 46 50 V56 H18 V50 C18 40 27 35 30.5 32 C27 29 18 24 18 14 Z"/>
-<g clip-path="url(#hgHero)"><rect class="hg-sand-top" x="18" y="8" width="28" height="24" fill="url(#hgHerog)"/><rect class="hg-sand-bot" x="18" y="32" width="28" height="24" fill="url(#hgHerog)"/><line class="hg-stream" x1="32" y1="31" x2="32" y2="56"/></g>
-<rect class="hg-cap" x="13" y="4" width="38" height="5" rx="2.5"/><rect class="hg-cap" x="13" y="55" width="38" height="5" rx="2.5"/></g></svg></button>
-          <div>
-            <h2 class="pane-title">Countdown</h2>
-            <p class="pane-subtitle">Set a time and watch it count down on your wallpaper. <span class="cd-hero-hint">(Tap the hourglass!)</span></p>
-          </div>
-        </div>
-
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Enable Countdown Widget</label>
-              <span class="setting-desc">Show the countdown card on your desktop</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowCountdown">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Countdown Name</label>
-              <span class="setting-desc">Shown on the card (e.g. Exam, Eid, Launch)</span>
-            </div>
-            <input type="text" id="txtCdLabel" class="input-text" maxlength="24" placeholder="Countdown">
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Mode</label>
-              <span class="setting-desc">Count down a duration, or until a specific date &amp; time</span>
-            </div>
-            <div class="segment-control">
-              <button class="seg-btn active" id="btnCdModeDur">Duration</button>
-              <button class="seg-btn" id="btnCdModeTarget">Until Date/Time</button>
-            </div>
-          </div>
-
-          <div class="setting-row" id="rowCdDuration">
-            <div class="setting-info">
-              <label class="setting-label">Time</label>
-              <span class="setting-desc">Total: <span id="cdTotalText" class="cd-total">00:10:00</span></span>
-            </div>
+        <!-- ================= DUAL CLOCK TAB ================= -->
+        <section id="tab-dual" class="tab-pane">
+          <div class="pane-header-row">
             <div>
-              <div class="cd-time-inputs">
-                <div class="number-input-wrap"><input type="number" id="numCdHours" class="input-number" min="0" max="999" value="0"><span>h</span></div>
-                <div class="number-input-wrap"><input type="number" id="numCdMinutes" class="input-number" min="0" max="59" value="10"><span>m</span></div>
-                <div class="number-input-wrap"><input type="number" id="numCdSeconds" class="input-number" min="0" max="59" value="0"><span>s</span></div>
+              <h2 class="pane-title">Dual World Clock</h2>
+              <p class="pane-subtitle">Track a second timezone right on your wallpaper.</p>
+            </div>
+            <button class="btn-secondary btn-jump-section" data-jump-section="dual">🎨 Style Dual Clock</button>
+          </div>
+
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Dual Clock</label><span class="setting-desc">Enable second timezone display</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowDual" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">City / Label</label><span class="setting-desc">Custom text above the second time</span></div>
+              <input type="text" id="txtDualLabel" class="input-text" maxlength="20" value="LONDON">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Search Timezone</label><span class="setting-desc">Filter all world cities</span></div>
+              <input type="text" id="txtTzSearch" class="input-text" placeholder="Type city, region, or UTC...">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Timezone</label><span class="setting-desc">Select target timezone</span></div>
+              <select id="selDualTimezone" class="select-box"></select>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Use 12-Hour Format</label><span class="setting-desc">Otherwise displays 24-hour time</span></div>
+              <label class="toggle"><input type="checkbox" id="chkDualHour12" checked><span class="slider"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= STOPWATCH TAB ================= -->
+        <section id="tab-stopwatch" class="tab-pane">
+          <div class="pane-header-row">
+            <div>
+              <h2 class="pane-title">Stopwatch</h2>
+              <p class="pane-subtitle">High-precision timer with lap history.</p>
+            </div>
+            <button class="btn-secondary btn-jump-section" data-jump-section="stopwatch">🎨 Style Stopwatch</button>
+          </div>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Stopwatch Card</label><span class="setting-desc">Display interactive stopwatch on desktop</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowStopwatch" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Glass Card Background</label><span class="setting-desc">Apply translucent frosted glass behind stopwatch</span></div>
+              <label class="toggle"><input type="checkbox" id="chkStopwatchGlass" checked><span class="slider"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= POMODORO TAB ================= -->
+        <section id="tab-pomodoro" class="tab-pane">
+          <div class="pane-header-row">
+            <div>
+              <h2 class="pane-title">Pomodoro Focus Timer</h2>
+              <p class="pane-subtitle">Stay productive with customizable focus and break intervals.</p>
+            </div>
+            <button class="btn-secondary btn-jump-section" data-jump-section="pomodoro">🎨 Style Pomodoro</button>
+          </div>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Pomodoro Card</label><span class="setting-desc">Display focus timer on wallpaper</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowPomodoro" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Glass Card Background</label><span class="setting-desc">Apply translucent frosted glass</span></div>
+              <label class="toggle"><input type="checkbox" id="chkPomodoroGlass" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Focus Duration (minutes)</label><span class="setting-desc">Default 25 minutes</span></div>
+              <input type="number" id="numPomFocus" class="input-number" min="1" max="120" value="25">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Short Break (minutes)</label><span class="setting-desc">Default 5 minutes</span></div>
+              <input type="number" id="numPomShort" class="input-number" min="1" max="60" value="5">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Long Break (minutes)</label><span class="setting-desc">Default 15 minutes</span></div>
+              <input type="number" id="numPomLong" class="input-number" min="1" max="90" value="15">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Long Break Interval</label><span class="setting-desc">Focus sessions before a long break</span></div>
+              <input type="number" id="numPomInterval" class="input-number" min="1" max="10" value="4">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Auto-Cycle Timers</label><span class="setting-desc">Automatically begin next phase when timer completes</span></div>
+              <label class="toggle"><input type="checkbox" id="chkPomAutoCycle" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Sound Chime on Completion</label><span class="setting-desc">Uses Sound &amp; BGM SFX profile</span></div>
+              <label class="toggle"><input type="checkbox" id="chkPomSound" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Windows Notification</label><span class="setting-desc">Show banner when phase finishes</span></div>
+              <label class="toggle"><input type="checkbox" id="chkPomNotification" checked><span class="slider"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= COUNTDOWN TAB ================= -->
+        <section id="tab-countdown" class="tab-pane">
+          <div class="pane-header-row">
+            <div>
+              <h2 class="pane-title">Countdown Timer</h2>
+              <p class="pane-subtitle">Animated hourglass countdown for sessions or target dates.</p>
+            </div>
+            <button class="btn-secondary btn-jump-section" data-jump-section="countdown">🎨 Style Countdown</button>
+          </div>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Countdown Card</label><span class="setting-desc">Display countdown on wallpaper</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowCountdown"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Countdown Name</label><span class="setting-desc">Title shown on card</span></div>
+              <input type="text" id="txtCdLabel" class="input-text" maxlength="24" placeholder="Countdown">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Mode</label><span class="setting-desc">Duration or target date &amp; time</span></div>
+              <div class="segment-control">
+                <button class="seg-btn active" id="btnCdModeDur">Duration</button>
+                <button class="seg-btn" id="btnCdModeTarget">Until Date/Time</button>
               </div>
-              <div class="cd-presets" style="margin-top:10px">
-                <button class="cd-chip" data-sec="300">5 min</button>
-                <button class="cd-chip" data-sec="600">10 min</button>
-                <button class="cd-chip" data-sec="1500">25 min</button>
-                <button class="cd-chip" data-sec="3600">1 hour</button>
+            </div>
+            <div class="setting-row" id="rowCdDuration">
+              <div class="setting-info"><label class="setting-label">Time</label><span class="setting-desc">Total: <span id="cdTotalText" class="cd-total">00:10:00</span></span></div>
+              <div>
+                <div class="cd-time-inputs">
+                  <div class="number-input-wrap"><input type="number" id="numCdHours" class="input-number" min="0" max="999" value="0"><span>h</span></div>
+                  <div class="number-input-wrap"><input type="number" id="numCdMinutes" class="input-number" min="0" max="59" value="10"><span>m</span></div>
+                  <div class="number-input-wrap"><input type="number" id="numCdSeconds" class="input-number" min="0" max="59" value="0"><span>s</span></div>
+                </div>
+                <div class="cd-presets" style="margin-top:8px">
+                  <button class="cd-chip" data-sec="300">5m</button>
+                  <button class="cd-chip" data-sec="600">10m</button>
+                  <button class="cd-chip" data-sec="1500">25m</button>
+                  <button class="cd-chip" data-sec="3600">1h</button>
+                </div>
+              </div>
+            </div>
+            <div class="setting-row" id="rowCdTarget" style="display:none">
+              <div class="setting-info"><label class="setting-label">Target Date &amp; Time</label><span class="setting-desc">Runs automatically until this moment</span></div>
+              <input type="datetime-local" id="inpCdTarget" class="input-text">
+            </div>
+            <div class="setting-row" id="rowCdActions">
+              <div class="setting-info"><label class="setting-label">Controls</label><span class="setting-desc">Control live countdown</span></div>
+              <div class="cd-actions">
+                <button id="btnCdStart" class="btn-primary">▶ Start</button>
+                <button id="btnCdPause" class="btn-secondary">⏸ Pause</button>
+                <button id="btnCdReset" class="btn-secondary">↺ Reset</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Sound on Finish</label><span class="setting-desc">Uses Sound &amp; BGM SFX profile</span></div>
+              <label class="toggle"><input type="checkbox" id="chkCdSound" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Windows Notification</label><span class="setting-desc">Toast notification when finished</span></div>
+              <label class="toggle"><input type="checkbox" id="chkCdNotify" checked><span class="slider"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= ALARM TAB ================= -->
+        <section id="tab-alarm" class="tab-pane">
+          <div class="pane-header-row">
+            <div>
+              <h2 class="pane-title">Daily Alarm</h2>
+              <p class="pane-subtitle">Set a daily alarm with custom alert sound and Action Center banner.</p>
+            </div>
+            <button class="btn-secondary btn-jump-section" data-jump-section="alarm">🎨 Style Alarm</button>
+          </div>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show Alarm Card</label><span class="setting-desc">Display alarm card on desktop</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowAlarm"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Alarm Enabled</label><span class="setting-desc">Rings daily at configured time</span></div>
+              <label class="toggle"><input type="checkbox" id="chkAlarmEnabled"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Alarm Time</label><span class="setting-desc">Target hour &amp; minute</span></div>
+              <input type="time" id="inpAlarmTime" class="input-text" value="07:30">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Alarm Label</label><span class="setting-desc">Shown on card &amp; toast notification</span></div>
+              <input type="text" id="txtAlarmLabel" class="input-text" maxlength="32" value="Wake Up">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Alarm Sound</label><span class="setting-desc">Uses Sound &amp; BGM SFX profile</span></div>
+              <label class="toggle"><input type="checkbox" id="chkAlarmSound" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Windows Notification</label><span class="setting-desc">Show banner in Windows Action Center</span></div>
+              <label class="toggle"><input type="checkbox" id="chkAlarmNotify" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Test Alarm</label><span class="setting-desc">Preview configured sound and Windows toast</span></div>
+              <button id="btnTestAlarm" class="btn-secondary">Test Alarm</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SOUND, SFX & BGM TAB ================= -->
+        <section id="tab-audio" class="tab-pane">
+          <h2 class="pane-title">Sound, SFX &amp; Background Music</h2>
+          <p class="pane-subtitle">Assign built-in tones or custom audio files to timers/alarms, plus manage ambient BGM playback.</p>
+
+          <h3 class="group-header">Alert SFX &amp; Hourly Chime</h3>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Master SFX Volume</label><span class="setting-desc">Controls alarm, pomodoro, countdown &amp; hourly tones</span></div>
+              <div class="slider-control">
+                <input type="range" id="rngSfxVolume" min="5" max="100" step="5" value="75">
+                <span class="slider-val" id="valSfxVolume">75%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Hourly Chime</label><span class="setting-desc">Play a gentle chime at the top of every hour</span></div>
+              <label class="toggle"><input type="checkbox" id="chkHourlyChime"><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div id="sfxProfilesMount" class="dynamic-card-list" style="margin-bottom:22px"></div>
+
+          <div class="pane-header-row" style="margin-top:8px">
+            <h3 class="group-header" style="margin:0">Ambient Background Music (BGM)</h3>
+            <div class="btn-group">
+              <button id="btnAddBgmTracks" class="btn-primary">+ Add Music Files</button>
+              <button class="btn-secondary btn-jump-section" data-jump-section="bgm">🎨 Style BGM Card</button>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Enable BGM Engine</label><span class="setting-desc">Play local music/lofi tracks silently in the background</span></div>
+              <label class="toggle"><input type="checkbox" id="chkBgmEnabled"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Show BGM Mini-Player on Wallpaper</label><span class="setting-desc">Draggable desktop card with Play/Pause &amp; Next/Prev</span></div>
+              <label class="toggle"><input type="checkbox" id="chkShowBgmCard"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">BGM Card Glass</label><span class="setting-desc">Frosted glass behind desktop BGM card</span></div>
+              <label class="toggle"><input type="checkbox" id="chkBgmGlass" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">BGM Volume</label><span class="setting-desc">Music volume level</span></div>
+              <div class="slider-control">
+                <input type="range" id="rngBgmVolume" min="0" max="100" step="2" value="45">
+                <span class="slider-val" id="valBgmVolume">45%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Loop Mode</label><span class="setting-desc">Repeat playlist, single track, or play once</span></div>
+              <select id="selBgmLoop" class="select-box">
+                <option value="all">Loop Playlist</option>
+                <option value="one">Loop Current Track</option>
+                <option value="none">Play Once</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Shuffle Tracks</label><span class="setting-desc">Pick random next track</span></div>
+              <label class="toggle"><input type="checkbox" id="chkBgmShuffle"><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Pause Music in Fullscreen Games / Apps</label><span class="setting-desc">Automatically pause BGM while gaming or watching fullscreen video</span></div>
+              <label class="toggle"><input type="checkbox" id="chkBgmPauseFs" checked><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="bgm-player-bar">
+            <div class="bgm-now-info">
+              <span class="bgm-now-label">NOW PLAYING</span>
+              <strong id="settingsBgmNowTitle">No track selected</strong>
+            </div>
+            <div class="btn-group">
+              <button id="btnSettingsBgmPrev" class="btn-secondary">⏮ Prev</button>
+              <button id="btnSettingsBgmPlay" class="btn-primary">▶ Play</button>
+              <button id="btnSettingsBgmNext" class="btn-secondary">⏭ Next</button>
+            </div>
+          </div>
+
+          <div id="bgmTrackList" class="track-list"></div>
+        </section>
+
+        <!-- ================= APPEARANCE & PER-SECTION STYLER TAB ================= -->
+        <section id="tab-appearance" class="tab-pane">
+          <h2 class="pane-title">Appearance, Themes &amp; Section Styling</h2>
+          <p class="pane-subtitle">Customize global overlay themes, fonts, glass cards, and style every widget section independently.</p>
+
+          <h3 class="group-header">Desktop Overlay Presets</h3>
+          <div class="theme-grid">
+            <div class="theme-card active" data-theme="theme-minimal"><div class="theme-preview minimal">12:00</div><span class="theme-name">Minimal White</span></div>
+            <div class="theme-card" data-theme="theme-light"><div class="theme-preview light-prev">12:00</div><span class="theme-name">Light Ink</span></div>
+            <div class="theme-card" data-theme="theme-aurora"><div class="theme-preview aurora">12:00</div><span class="theme-name">Aurora Glass</span></div>
+            <div class="theme-card" data-theme="theme-neon"><div class="theme-preview neon">12:00</div><span class="theme-name">Cyberpunk Neon</span></div>
+            <div class="theme-card" data-theme="theme-warm"><div class="theme-preview warm">12:00</div><span class="theme-name">Warm Sunset</span></div>
+            <div class="theme-card" data-theme="theme-dark"><div class="theme-preview dark">12:00</div><span class="theme-name">Dark Glass</span></div>
+            <div class="theme-card" data-theme="theme-matrix"><div class="theme-preview matrix">12:00</div><span class="theme-name">Emerald Matrix</span></div>
+            <div class="theme-card" data-theme="theme-ice"><div class="theme-preview ice">12:00</div><span class="theme-name">Nordic Ice</span></div>
+            <div class="theme-card" data-theme="theme-gold"><div class="theme-preview gold">12:00</div><span class="theme-name">Golden Luxury</span></div>
+          </div>
+
+          <h3 class="group-header">Global Typography &amp; Colors</h3>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Global Font Family</label><span class="setting-desc">Offline bundled fonts or custom system font</span></div>
+              <select id="selFontFamily" class="select-box">
+                <option value="Inter">Inter (Modern Sans)</option>
+                <option value="JetBrains Mono">JetBrains Mono (Mono)</option>
+                <option value="Poppins">Poppins (Geometric)</option>
+                <option value="Orbitron">Orbitron (Futuristic)</option>
+                <option value="Playfair Display">Playfair Display (Serif)</option>
+                <option value="Raleway">Raleway (Elegant Thin)</option>
+                <option value="Custom">Custom Windows Font...</option>
+              </select>
+            </div>
+            <div class="setting-row" id="rowCustomFont" style="display:none">
+              <div class="setting-info"><label class="setting-label">Custom Font Name</label><span class="setting-desc">Any font installed on Windows</span></div>
+              <input type="text" id="txtCustomFont" class="input-text" placeholder="e.g. Segoe UI, Consolas">
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Font Weight</label><span class="setting-desc">Global weight</span></div>
+              <select id="selFontWeight" class="select-box">
+                <option value="200">200 - Ultra Light</option>
+                <option value="300">300 - Light</option>
+                <option value="400" selected>400 - Regular</option>
+                <option value="600">600 - Semi Bold</option>
+                <option value="700">700 - Bold</option>
+                <option value="900">900 - Black</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Letter Spacing</label><span class="setting-desc">Spacing between digits</span></div>
+              <div class="slider-control">
+                <input type="range" id="rngLetterSpacing" min="-2" max="10" step="0.5" value="0">
+                <span class="slider-val" id="valLetterSpacing">0px</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Global Text &amp; Accent Colors</label><span class="setting-desc">Text color + widget highlight accent</span></div>
+              <div class="color-combo">
+                <div class="color-picker-wrap"><input type="color" id="colTextColor" value="#ffffff" class="input-color"><span id="colTextColorHex">#ffffff</span></div>
+                <div class="color-picker-wrap"><input type="color" id="colOverlayAccent" value="#3b82f6" class="input-color"><span id="colOverlayAccentHex">#3b82f6</span></div>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Global Opacity &amp; Shadow</label><span class="setting-desc">Widget opacity and contrast shadow</span></div>
+              <div class="btn-group">
+                <div class="slider-control"><input type="range" id="rngTextOpacity" min="20" max="100" step="5" value="100"><span class="slider-val" id="valTextOpacity">100%</span></div>
+                <label class="toggle"><input type="checkbox" id="chkTextShadow" checked><span class="slider"></span></label>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Shadow Blur</label><span class="setting-desc">Softness of shadow behind digits</span></div>
+              <div class="slider-control"><input type="range" id="rngShadowBlur" min="2" max="32" step="1" value="14"><span class="slider-val" id="valShadowBlur">14px</span></div>
+            </div>
+          </div>
+
+          <h3 class="group-header">Global Glass Cards</h3>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Card Surface Tint</label><span class="setting-desc">Base color for frosted glass cards</span></div>
+              <div class="color-picker-wrap"><input type="color" id="colCardBg" value="#ffffff" class="input-color"><span id="colCardBgHex">#ffffff</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Glass Blur</label><span class="setting-desc">Backdrop blur intensity</span></div>
+              <div class="slider-control"><input type="range" id="rngCardBlur" min="0" max="40" step="1" value="16"><span class="slider-val" id="valCardBlur">16px</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Card Opacity</label><span class="setting-desc">Surface fill alpha</span></div>
+              <div class="slider-control"><input type="range" id="rngCardOpacity" min="0" max="80" step="2" value="8"><span class="slider-val" id="valCardOpacity">8%</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Card Border Opacity</label><span class="setting-desc">Subtle rim highlight</span></div>
+              <div class="slider-control"><input type="range" id="rngCardBorderOp" min="0" max="80" step="2" value="18"><span class="slider-val" id="valCardBorderOp">18%</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Card Corner Radius</label><span class="setting-desc">Roundness of widget cards</span></div>
+              <div class="slider-control"><input type="range" id="rngCardRadius" min="0" max="32" step="2" value="16"><span class="slider-val" id="valCardRadius">16px</span></div>
+            </div>
+          </div>
+
+          <h3 class="group-header">Per-Section Customizer</h3>
+          <div id="sectionPickerBar" class="section-pill-bar"></div>
+          <div id="sectionEditorCard" class="settings-group"></div>
+
+          <h3 class="group-header">Settings UI Design Customizer</h3>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Settings UI Corner Radius</label><span class="setting-desc">Roundness of buttons &amp; panels inside Settings</span></div>
+              <div class="slider-control"><input type="range" id="rngUiRadius" min="6" max="22" step="1" value="14"><span class="slider-val" id="valUiRadius">14px</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Settings Surface Richness</label><span class="setting-desc">Panel contrast depth</span></div>
+              <div class="slider-control"><input type="range" id="rngUiGlass" min="60" max="100" step="2" value="90"><span class="slider-val" id="valUiGlass">90%</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= POSITION & LAYOUT TAB ================= -->
+        <section id="tab-position" class="tab-pane">
+          <h2 class="pane-title">Position &amp; Layout</h2>
+          <p class="pane-subtitle">Choose a preset corner, scale all widgets globally, or drag every widget freely.</p>
+
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Layout Preset</label><span class="setting-desc">Snap clock cluster to screen zones</span></div>
+              <select id="selLayoutPreset" class="select-box">
+                <option value="center">Center</option>
+                <option value="top-left">Top Left</option>
+                <option value="top-right">Top Right</option>
+                <option value="bottom-left">Bottom Left</option>
+                <option value="bottom-right">Bottom Right</option>
+                <option value="custom" disabled>Custom (Dragged)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Global Scale</label><span class="setting-desc">Resize all widgets together</span></div>
+              <div class="slider-control">
+                <input type="range" id="rngGlobalScale" min="0.5" max="2.0" step="0.05" value="1">
+                <span class="slider-val" id="valGlobalScale">1.00x</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Interactive Drag &amp; Drop Mode</label><span class="setting-desc">Drag clock, cards &amp; custom texts on desktop</span></div>
+              <button id="btnLaunchEditMode" class="btn-primary">Enter Drag Mode</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Reset Widget Positions</label><span class="setting-desc">Clear custom positions and return to center</span></div>
+              <button id="btnResetPositions" class="btn-secondary">Reset Positions</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= ABOUT TAB ================= -->
+        <section id="tab-about" class="tab-pane">
+          <h2 class="pane-title">About Clockly</h2>
+          <p class="pane-subtitle">Customizable desktop clock, live wallpaper &amp; ambient audio studio for Windows.</p>
+
+          <div class="about-hero">
+            <img class="about-logo" src="logo.png" alt="Clockly logo">
+            <div class="about-hero-text">
+              <h3>Clockly</h3>
+              <p class="about-tagline">Your wallpaper, now with perfect timing.</p>
+              <div class="about-badges">
+                <span class="about-badge" id="aboutVersion">v1.3.0</span>
+                <span class="about-badge">Windows 10 / 11</span>
+                <span class="about-badge">Rust + Tauri v2</span>
               </div>
             </div>
           </div>
 
-          <div class="setting-row" id="rowCdTarget" style="display:none">
-            <div class="setting-info">
-              <label class="setting-label">Target Date &amp; Time</label>
-              <span class="setting-desc">The countdown runs automatically until this moment</span>
-            </div>
-            <input type="datetime-local" id="inpCdTarget" class="input-text">
+          <h3 class="group-header">What's inside</h3>
+          <div class="about-features">
+            <div class="about-feature"><span>🕒</span><div><b>Digital &amp; Analog Clock</b><small>12/24h, date, dual timezone</small></div></div>
+            <div class="about-feature"><span>🖼</span><div><b>Live Wallpapers</b><small>Image, MP4/WebM &amp; HTML5 scenes</small></div></div>
+            <div class="about-feature"><span>✍</span><div><b>Custom Text Blocks</b><small>Gradients, fonts &amp; glass cards</small></div></div>
+            <div class="about-feature"><span>🎵</span><div><b>Custom SFX &amp; BGM</b><small>Alerts, hourly chime &amp; playlist</small></div></div>
+            <div class="about-feature"><span>🎨</span><div><b>Per-Section Styling</b><small>Customize every widget separately</small></div></div>
+            <div class="about-feature"><span>☀</span><div><b>Light / Night / System</b><small>Follows Windows theme live</small></div></div>
           </div>
 
-          <div class="setting-row" id="rowCdActions">
-            <div class="setting-info">
-              <label class="setting-label">Controls</label>
-              <span class="setting-desc">Start, pause or reset the countdown on the desktop</span>
-            </div>
-            <div class="cd-actions">
-              <button id="btnCdStart" class="btn-primary">▶ Start</button>
-              <button id="btnCdPause" class="btn-secondary">⏸ Pause</button>
-              <button id="btnCdReset" class="btn-secondary">↺ Reset</button>
+          <h3 class="group-header">Keyboard Shortcuts</h3>
+          <div class="about-card">
+            <div class="shortcuts-box">
+              <div class="shortcut-row"><kbd>Ctrl + Alt + C</kbd><span>Toggle Interactive / Edit Mode</span></div>
+              <div class="shortcut-row"><kbd>Esc</kbd><span>Exit Edit Mode</span></div>
             </div>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Sound on Finish</label>
-              <span class="setting-desc">Play a chime when the countdown reaches zero</span>
+          <h3 class="group-header">Project</h3>
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Source Code</label><span class="setting-desc" id="aboutRepoUrl">https://github.com/golam-mowla/clockly</span></div>
+              <button id="btnCopyRepo" class="btn-secondary">Copy Link</button>
             </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkCdSound" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Windows Notification</label>
-              <span class="setting-desc">Show a notification when time is up</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkCdNotify" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= ALARM TAB ================= -->
-      <section id="tab-alarm" class="tab-pane">
-        <h2 class="pane-title">Daily Alarm</h2>
-        <p class="pane-subtitle">Set a daily wallpaper alarm with custom label, audio alert, and Windows toast notification.</p>
-
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Show Alarm Widget</label>
-              <span class="setting-desc">Display the alarm status card on your desktop wallpaper</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkShowAlarm">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Alarm Enabled</label>
-              <span class="setting-desc">Ring daily at the configured time (even if widget is hidden)</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkAlarmEnabled">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Alarm Time</label>
-              <span class="setting-desc">Select target hour and minute</span>
-            </div>
-            <input type="time" id="inpAlarmTime" class="input-text" value="07:30">
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Alarm Label</label>
-              <span class="setting-desc">Shown on the widget and Windows notification</span>
-            </div>
-            <input type="text" id="txtAlarmLabel" class="input-text" maxlength="32" value="Wake Up" placeholder="Wake Up">
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Alarm Sound</label>
-              <span class="setting-desc">Play chime alert when alarm triggers</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkAlarmSound" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Windows Notification</label>
-              <span class="setting-desc">Show banner in Windows Action Center</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkAlarmNotify" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Test Alarm</label>
-              <span class="setting-desc">Preview the alarm chime and native Windows notification</span>
-            </div>
-            <button id="btnTestAlarm" class="btn-secondary">Test Alarm</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= 6. APPEARANCE TAB ================= -->
-      <section id="tab-appearance" class="tab-pane">
-        <h2 class="pane-title">Appearance & Themes</h2>
-        <p class="pane-subtitle">Customize fonts, colors, glows, glass cards, and presets.</p>
-
-        <h3 class="group-header">Theme Presets</h3>
-        <div class="theme-grid">
-          <div class="theme-card active" data-theme="theme-minimal">
-            <div class="theme-preview minimal">12:00</div>
-            <span class="theme-name">Minimal White</span>
-          </div>
-          <div class="theme-card" data-theme="theme-neon">
-            <div class="theme-preview neon">12:00</div>
-            <span class="theme-name">Cyberpunk Neon</span>
-          </div>
-          <div class="theme-card" data-theme="theme-warm">
-            <div class="theme-preview warm">12:00</div>
-            <span class="theme-name">Warm Sunset</span>
-          </div>
-          <div class="theme-card" data-theme="theme-dark">
-            <div class="theme-preview dark">12:00</div>
-            <span class="theme-name">Dark Glass</span>
-          </div>
-          <div class="theme-card" data-theme="theme-matrix">
-            <div class="theme-preview matrix">12:00</div>
-            <span class="theme-name">Emerald Matrix</span>
-          </div>
-          <div class="theme-card" data-theme="theme-ice">
-            <div class="theme-preview ice">12:00</div>
-            <span class="theme-name">Nordic Ice</span>
-          </div>
-          <div class="theme-card" data-theme="theme-gold">
-            <div class="theme-preview gold">12:00</div>
-            <span class="theme-name">Golden Luxury</span>
-          </div>
-        </div>
-
-        <h3 class="group-header">Typography & Fonts</h3>
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Font Family</label>
-              <span class="setting-desc">Bundled offline fonts or installed system font</span>
-            </div>
-            <select id="selFontFamily" class="select-box">
-              <option value="Inter">Inter (Clean modern sans)</option>
-              <option value="JetBrains Mono">JetBrains Mono (Monospace)</option>
-              <option value="Poppins">Poppins (Geometric rounded)</option>
-              <option value="Orbitron">Orbitron (Sci-fi futuristic)</option>
-              <option value="Playfair Display">Playfair Display (Serif)</option>
-              <option value="Raleway">Raleway (Thin & elegant)</option>
-              <option value="Custom">Custom System Font...</option>
-            </select>
-          </div>
-
-          <div class="setting-row" id="rowCustomFont" style="display:none">
-            <div class="setting-info">
-              <label class="setting-label">Custom Installed Font Name</label>
-              <span class="setting-desc">Type any font installed on your Windows PC</span>
-            </div>
-            <input type="text" id="txtCustomFont" class="input-text" placeholder="e.g. Segoe UI, Consolas, Georgia">
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Font Weight</label>
-              <span class="setting-desc">Light, Regular, Medium, or Bold</span>
-            </div>
-            <select id="selFontWeight" class="select-box">
-              <option value="200">200 - Ultra Light</option>
-              <option value="300">300 - Light</option>
-              <option value="400" selected>400 - Regular</option>
-              <option value="600">600 - Semi Bold</option>
-              <option value="700">700 - Bold</option>
-              <option value="900">900 - Black</option>
-            </select>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Letter Spacing</label>
-              <span class="setting-desc">Adjust distance between characters</span>
-            </div>
-            <div class="slider-control">
-              <input type="range" id="rngLetterSpacing" min="-2" max="10" step="0.5" value="0">
-              <span class="slider-val" id="valLetterSpacing">0px</span>
-            </div>
-          </div>
-        </div>
-
-        <h3 class="group-header">Color & Shadows</h3>
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Primary Text Color</label>
-              <span class="setting-desc">Choose custom clock and text color</span>
-            </div>
-            <div class="color-picker-wrap">
-              <input type="color" id="colTextColor" value="#ffffff" class="input-color">
-              <span id="colTextColorHex">#ffffff</span>
+            <div class="setting-row">
+              <div class="setting-info"><label class="setting-label">Settings File</label><span class="setting-desc">Stored locally in AppData, zero cloud telemetry</span></div>
+              <button id="btnCopyDataPath" class="btn-secondary">Copy Path</button>
             </div>
           </div>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Text Opacity</label>
-              <span class="setting-desc">Overall opacity of wallpaper clock widgets</span>
-            </div>
-            <div class="slider-control">
-              <input type="range" id="rngTextOpacity" min="20" max="100" step="5" value="100">
-              <span class="slider-val" id="valTextOpacity">100%</span>
-            </div>
-          </div>
+          <p class="about-footer">Made with ♥ using Rust, Tauri v2 &amp; HTML/CSS/JS &nbsp;·&nbsp; © 2026 Clockly</p>
+        </section>
 
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Text Shadow / Wallpaper Contrast</label>
-              <span class="setting-desc">Adds a subtle dark shadow for readability over bright wallpapers</span>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="chkTextShadow" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Shadow / Glow Blur</label>
-              <span class="setting-desc">Softness radius of the text drop-shadow</span>
-            </div>
-            <div class="slider-control">
-              <input type="range" id="rngShadowBlur" min="0" max="32" step="2" value="14">
-              <span class="slider-val" id="valShadowBlur">14px</span>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Glass Card Blur</label>
-              <span class="setting-desc">Frosted glass backdrop-filter strength</span>
-            </div>
-            <div class="slider-control">
-              <input type="range" id="rngCardBlur" min="0" max="32" step="2" value="16">
-              <span class="slider-val" id="valCardBlur">16px</span>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Glass Card Opacity</label>
-              <span class="setting-desc">Background fill transparency of widget cards</span>
-            </div>
-            <div class="slider-control">
-              <input type="range" id="rngCardOpacity" min="0" max="65" step="1" value="8">
-              <span class="slider-val" id="valCardOpacity">8%</span>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Glass Card Corner Radius</label>
-              <span class="setting-desc">Roundness of widget card corners</span>
-            </div>
-            <div class="slider-control">
-              <input type="range" id="rngCardRadius" min="0" max="32" step="2" value="16">
-              <span class="slider-val" id="valCardRadius">16px</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= 7. POSITION TAB ================= -->
-      <section id="tab-position" class="tab-pane">
-        <h2 class="pane-title">Position & Layout</h2>
-        <p class="pane-subtitle">Choose anchor presets or freely drag elements across your monitors.</p>
-
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Layout Preset</label>
-              <span class="setting-desc">Snap clock layout to predefined desktop locations</span>
-            </div>
-            <select id="selLayoutPreset" class="select-box">
-              <option value="center">Center of Screen</option>
-              <option value="top-left">Top-Left Corner</option>
-              <option value="top-right">Top-Right Corner</option>
-              <option value="bottom-left">Bottom-Left Corner</option>
-              <option value="bottom-right">Bottom-Right Corner</option>
-              <option value="custom">Custom (Free Drag)</option>
-            </select>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Global Scale Factor</label>
-              <span class="setting-desc">Scale all clock widgets uniformly</span>
-            </div>
-            <div class="slider-control">
-              <input type="range" id="rngGlobalScale" min="0.5" max="1.8" step="0.05" value="1.0">
-              <span class="slider-val" id="valGlobalScale">1.0x</span>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Interactive Drag & Drop Mode</label>
-              <span class="setting-desc">Temporarily make desktop interactive to drag widgets anywhere</span>
-            </div>
-            <button id="btnLaunchEditMode" class="btn-primary">Enter Drag Mode</button>
-          </div>
-
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Reset Widget Positions</label>
-              <span class="setting-desc">Clear custom coordinates and restore preset layout</span>
-            </div>
-            <button id="btnResetPositions" class="btn-secondary">Reset Positions</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= 8. ABOUT TAB ================= -->
-      <section id="tab-about" class="tab-pane">
-        <h2 class="pane-title">About Clockly</h2>
-        <p class="pane-subtitle">Lightweight, high-performance desktop wallpaper clock for Windows.</p>
-
-        <div class="about-hero">
-          <img class="about-logo" src="logo.png" alt="Clockly logo">
-          <div class="about-hero-text">
-            <h3>Clockly</h3>
-            <p class="about-tagline">Your wallpaper, now with perfect timing.</p>
-            <div class="about-badges">
-              <span class="about-badge" id="aboutVersion">v1.2.1</span>
-              <span class="about-badge">Windows 10 / 11</span>
-              <span class="about-badge">Rust + Tauri v2</span>
-            </div>
-          </div>
-        </div>
-
-        <h3 class="group-header">What's inside</h3>
-        <div class="about-features">
-          <div class="about-feature"><span>🕒</span><div><b>Digital &amp; Analog Clock</b><small>12/24-hour, date, seconds</small></div></div>
-          <div class="about-feature"><span>🌍</span><div><b>Dual Clock</b><small>Any world timezone</small></div></div>
-          <div class="about-feature"><span>⏱</span><div><b>Stopwatch</b><small>Millisecond laps</small></div></div>
-          <div class="about-feature"><span>🍅</span><div><b>Pomodoro</b><small>Auto-cycle focus &amp; breaks</small></div></div>
-          <div class="about-feature"><span>⏳</span><div><b>Countdown</b><small>Duration or until a date</small></div></div>
-          <div class="about-feature"><span>🎨</span><div><b>Themes &amp; Fonts</b><small>Glass cards, colors, layouts</small></div></div>
-        </div>
-
-        <h3 class="group-header">Performance</h3>
-        <div class="about-card">
-          <div class="about-specs">
-            <div class="spec-item"><span class="spec-label">Backend</span><span class="spec-val">Rust (Tauri v2)</span></div>
-            <div class="spec-item"><span class="spec-label">Layer Tech</span><span class="spec-val">Windows WorkerW / HWND_BOTTOM</span></div>
-            <div class="spec-item"><span class="spec-label">Idle RAM</span><span class="spec-val">&lt; 50 MB</span></div>
-            <div class="spec-item"><span class="spec-label">Idle CPU</span><span class="spec-val">~0.0%</span></div>
-          </div>
-          <p class="about-desc">
-            Embedded directly into the Windows desktop wallpaper surface below desktop icons. Fully click-through, zero busy loops, and it slows down automatically when a fullscreen game or app is running.
-          </p>
-        </div>
-
-        <h3 class="group-header">Keyboard Shortcuts</h3>
-        <div class="about-card">
-          <div class="shortcuts-box">
-            <div class="shortcut-row"><kbd>Ctrl + Alt + C</kbd><span>Toggle Interactive / Edit Mode</span></div>
-            <div class="shortcut-row"><kbd>Esc</kbd><span>Exit Edit Mode</span></div>
-          </div>
-        </div>
-
-        <h3 class="group-header">Project</h3>
-        <div class="settings-group">
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Source Code</label>
-              <span class="setting-desc" id="aboutRepoUrl">https://github.com/golam-mowla/clockly</span>
-            </div>
-            <button id="btnCopyRepo" class="btn-secondary">Copy Link</button>
-          </div>
-          <div class="setting-row">
-            <div class="setting-info">
-              <label class="setting-label">Settings File</label>
-              <span class="setting-desc">Stored locally in your AppData folder, nothing is sent online</span>
-            </div>
-            <button id="btnCopyDataPath" class="btn-secondary">Copy Path</button>
-          </div>
-        </div>
-
-        <p class="about-footer">Made with ♥ using Rust, Tauri &amp; plain HTML/CSS/JS &nbsp;·&nbsp; © 2026 Clockly</p>
-      </section>
-
-    </main>
-
+      </main>
+    </div>
   </div>
 
   <div id="settingsToast" class="toast-banner" role="status" aria-live="polite"></div>

@@ -1,9 +1,9 @@
 :root {
   --primary-color: #ffffff;
-  --secondary-color: #c9d6ea;
-  --accent-color: #4f8cf6;
+  --secondary-color: #cbd5e1;
+  --accent-color: #3b82f6;
   --dim-color: rgba(255, 255, 255, 0.45);
-  --text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65), 0 0 2px rgba(0, 0, 0, 0.8);
+  --text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7), 0 0 2px rgba(0, 0, 0, 0.85);
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-weight: 400;
   --letter-spacing: 0px;
@@ -36,6 +36,41 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Wallpaper Layer (Image, Live Video, HTML) */
+.wallpaper-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wp-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  pointer-events: none;
+  object-fit: var(--wp-fit, cover);
+  opacity: var(--wp-opacity, 1);
+  filter: blur(var(--wp-blur, 0px)) brightness(var(--wp-brightness, 1));
+  transform: scale(var(--wp-overscan, 1));
+  transition: opacity 0.25s ease;
+}
+
+.wp-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, var(--wp-dim, 0.15));
+  pointer-events: none;
+}
+
+body.edit-mode.html-interactive .wallpaper-layer,
+body.edit-mode.html-interactive #wpFrame {
+  pointer-events: auto;
+}
+
 /* Edit Mode Banner */
 .edit-mode-banner {
   position: fixed;
@@ -43,11 +78,11 @@ html, body {
   left: 50%;
   transform: translateX(-50%);
   z-index: 10000;
-  background: rgba(18, 22, 34, 0.88);
+  background: rgba(15, 23, 42, 0.92);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(79, 140, 246, 0.45);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 15px rgba(79, 140, 246, 0.3);
-  padding: 10px 22px;
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 18px rgba(59, 130, 246, 0.28);
+  padding: 10px 20px;
   border-radius: 40px;
   pointer-events: auto;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -63,25 +98,26 @@ html, body {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: #e2e8f0;
+  text-shadow: none;
 }
 
 .banner-badge {
-  background: #3b82f6;
+  background: var(--accent-color);
   color: #ffffff;
   font-weight: 700;
   font-size: 11px;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 6px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
 }
 
 .banner-text kbd {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.14);
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-family: monospace;
 }
 
@@ -94,33 +130,28 @@ html, body {
   font-weight: 600;
   font-size: 12px;
   cursor: pointer;
-  transition: background 0.2s;
 }
 
-.btn-banner-done:hover {
-  background: #059669;
-}
+.btn-banner-done:hover { background: #059669; }
 
 .btn-banner-settings {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   padding: 6px 14px;
   border-radius: 20px;
   font-size: 12px;
   cursor: pointer;
-  transition: background 0.2s;
 }
 
-.btn-banner-settings:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
+.btn-banner-settings:hover { background: rgba(255, 255, 255, 0.22); }
 
 /* Stage */
 .stage {
   width: 100vw;
   height: 100vh;
   position: relative;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -130,7 +161,7 @@ html, body {
   pointer-events: none;
 }
 
-/* Widgets common */
+/* Widgets common + per-section variables */
 .widget {
   position: relative;
   display: flex;
@@ -138,8 +169,24 @@ html, body {
   align-items: center;
   justify-content: center;
   pointer-events: auto;
-  transition: transform 0.15s ease-out;
   transform-origin: center center;
+  transform: translate(var(--w-tx, 0), var(--w-ty, 0)) scale(var(--sec-scale, 1));
+  transition: transform 0.15s ease-out;
+  font-family: var(--sec-font, var(--font-family));
+  font-weight: var(--sec-weight, var(--font-weight));
+  color: var(--sec-color, var(--primary-color));
+  text-shadow: var(--sec-shadow, var(--text-shadow));
+  opacity: var(--sec-opacity, 1);
+}
+
+.widget.has-glass {
+  background: var(--sec-card-bg, var(--card-bg));
+  backdrop-filter: blur(var(--sec-card-blur, var(--card-blur)));
+  -webkit-backdrop-filter: blur(var(--sec-card-blur, var(--card-blur)));
+  border: 1px solid var(--sec-card-border, var(--card-border));
+  border-radius: var(--sec-card-radius, var(--card-radius));
+  padding: calc(16px * var(--sec-pad, 1)) calc(22px * var(--sec-pad, 1));
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
 }
 
 /* Drag handle in Edit Mode */
@@ -149,7 +196,7 @@ html, body {
   top: -24px;
   left: 50%;
   transform: translateX(-50%);
-  background: #3b82f6;
+  background: var(--accent-color);
   color: #ffffff;
   font-size: 11px;
   font-weight: 600;
@@ -157,26 +204,26 @@ html, body {
   border-radius: 12px;
   cursor: grab;
   white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  text-shadow: none;
   z-index: 100;
 }
 
 body.edit-mode .widget {
-  border: 1px dashed rgba(59, 130, 246, 0.55);
+  outline: 1px dashed rgba(59, 130, 246, 0.55);
   border-radius: 14px;
-  padding: 8px;
   cursor: grab;
 }
 
 body.edit-mode .widget:hover {
-  border-color: #3b82f6;
+  outline-color: var(--accent-color);
   background: rgba(59, 130, 246, 0.08);
 }
 
 body.edit-mode .widget.is-dragging {
   cursor: grabbing;
-  opacity: 0.85;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  opacity: 0.88;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
 }
 
 body.edit-mode .drag-handle {
@@ -189,25 +236,21 @@ body.edit-mode .drag-handle {
 .widget-date {
   font-size: 18px;
   letter-spacing: 2px;
-  color: var(--secondary-color);
-  font-weight: 500;
+  color: var(--sec-color, var(--secondary-color));
+  font-weight: var(--sec-weight, 500);
 }
 
 /* Digital Clock */
 .digital-clock {
   font-size: calc(96px * var(--clock-scale) * var(--global-scale));
   line-height: 1;
-  font-weight: var(--font-weight);
+  font-weight: var(--sec-weight, var(--font-weight));
   letter-spacing: var(--letter-spacing);
   display: flex;
   align-items: baseline;
   justify-content: center;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.time-part {
-  display: inline-block;
 }
 
 .time-colon {
@@ -246,24 +289,23 @@ body.edit-mode .drag-handle {
 .analog-svg {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.7));
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
 }
 
 .dial-circle {
   fill: rgba(255, 255, 255, 0.05);
-  stroke: rgba(255, 255, 255, 0.35);
+  stroke: var(--sec-secondary, rgba(255, 255, 255, 0.35));
   stroke-width: 2.5;
-  backdrop-filter: blur(8px);
 }
 
 .dial-ticks line {
-  stroke: rgba(255, 255, 255, 0.65);
+  stroke: var(--sec-secondary, rgba(255, 255, 255, 0.65));
   stroke-linecap: round;
 }
 
 .dial-ticks line.major {
   stroke-width: 3;
-  stroke: #ffffff;
+  stroke: var(--sec-color, var(--primary-color));
 }
 
 .hand {
@@ -273,36 +315,34 @@ body.edit-mode .drag-handle {
 }
 
 .hand-hour {
-  stroke: #ffffff;
+  stroke: var(--sec-color, var(--primary-color));
   stroke-width: 5;
 }
 
 .hand-minute {
-  stroke: rgba(255, 255, 255, 0.9);
+  stroke: var(--sec-color, var(--primary-color));
+  opacity: 0.88;
   stroke-width: 3.5;
 }
 
 .hand-second {
-  stroke: #ef4444;
+  stroke: var(--sec-accent, var(--accent-color));
   stroke-width: 1.8;
 }
 
 .center-pivot {
-  fill: #ef4444;
+  fill: var(--sec-accent, var(--accent-color));
 }
 
 /* Dual Clock */
 .widget-dual {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 2px;
 }
 
 .dual-label {
   font-size: 13px;
   letter-spacing: 1.5px;
-  color: var(--secondary-color);
+  color: var(--sec-secondary, var(--secondary-color));
   font-weight: 600;
   opacity: 0.9;
 }
@@ -310,30 +350,32 @@ body.edit-mode .drag-handle {
 .dual-time {
   font-size: calc(36px * var(--global-scale));
   font-variant-numeric: tabular-nums;
-  opacity: 0.92;
-  font-weight: 400;
+  opacity: 0.94;
 }
 
 /* Card widgets container */
-.card-widgets-container {
+.card-widgets-container,
+.custom-texts-mount {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 18px;
   flex-wrap: wrap;
-  margin-top: 10px;
 }
+
+.card-widgets-container { margin-top: 8px; }
+.custom-texts-mount:empty { display: none; }
 
 /* Glass Card */
 .widget-card {
-  background: var(--card-bg);
-  backdrop-filter: blur(var(--card-blur));
-  -webkit-backdrop-filter: blur(var(--card-blur));
-  border: 1px solid var(--card-border);
-  border-radius: var(--card-radius);
-  padding: 16px 22px;
-  min-width: 200px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  background: var(--sec-card-bg, var(--card-bg));
+  backdrop-filter: blur(var(--sec-card-blur, var(--card-blur)));
+  -webkit-backdrop-filter: blur(var(--sec-card-blur, var(--card-blur)));
+  border: 1px solid var(--sec-card-border, var(--card-border));
+  border-radius: var(--sec-card-radius, var(--card-radius));
+  padding: calc(16px * var(--sec-pad, 1)) calc(22px * var(--sec-pad, 1));
+  min-width: 205px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.32);
   text-align: center;
 }
 
@@ -362,19 +404,20 @@ body.edit-mode .drag-handle {
 .card-title {
   font-size: 11px;
   letter-spacing: 1.2px;
-  color: var(--secondary-color);
+  color: var(--sec-secondary, var(--secondary-color));
   font-weight: 600;
 }
 
 .card-badge {
-  background: rgba(59, 130, 246, 0.25);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  background: color-mix(in srgb, var(--sec-accent, var(--accent-color)) 24%, transparent);
+  color: var(--sec-accent, #60a5fa);
+  border: 1px solid color-mix(in srgb, var(--sec-accent, var(--accent-color)) 45%, transparent);
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 6px;
   letter-spacing: 0.8px;
+  text-shadow: none;
 }
 
 .card-badge.badge-dim {
@@ -385,20 +428,28 @@ body.edit-mode .drag-handle {
 
 .session-text {
   font-size: 11px;
-  color: var(--secondary-color);
+  color: var(--sec-secondary, var(--secondary-color));
   opacity: 0.8;
 }
 
-/* Stopwatch Time */
 .sw-time, .pom-time, .cd-time, .alarm-time {
   font-size: calc(32px * var(--global-scale));
   font-variant-numeric: tabular-nums;
   margin: 6px 0 12px;
-  font-weight: 500;
+  font-weight: var(--sec-weight, 500);
   letter-spacing: 0.5px;
 }
 
-/* Pomodoro Progress Bar */
+.bgm-track-title {
+  font-size: calc(14px * var(--global-scale));
+  font-weight: 600;
+  margin: 6px 0 12px;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .pom-progress-bar-wrap {
   width: 100%;
   height: 4px;
@@ -411,12 +462,11 @@ body.edit-mode .drag-handle {
 .pom-progress-bar {
   height: 100%;
   width: 100%;
-  background: #3b82f6;
+  background: var(--sec-accent, var(--accent-color));
   border-radius: 4px;
   transition: width 0.3s ease;
 }
 
-/* Controls */
 .widget-controls {
   display: flex;
   align-items: center;
@@ -427,7 +477,7 @@ body.edit-mode .drag-handle {
 .btn {
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  color: var(--sec-color, #ffffff);
   padding: 6px 14px;
   border-radius: 8px;
   font-size: 12.5px;
@@ -443,26 +493,16 @@ body.edit-mode .drag-handle {
   transform: translateY(-1px);
 }
 
-.btn:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .btn-primary {
-  background: #3b82f6;
-  border-color: #60a5fa;
+  background: var(--sec-accent, var(--accent-color));
+  border-color: color-mix(in srgb, var(--sec-accent, var(--accent-color)) 75%, white);
+  color: #ffffff;
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: #2563eb;
-  border-color: #93c5fd;
-}
+.btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
 
-/* Lap List */
 .sw-lap-list {
   margin-top: 10px;
   max-height: 80px;
@@ -479,38 +519,64 @@ body.edit-mode .drag-handle {
 .sw-lap-item {
   display: flex;
   justify-content: space-between;
-  color: var(--secondary-color);
+  color: var(--sec-secondary, var(--secondary-color));
   font-variant-numeric: tabular-nums;
 }
 
 .alarm-label {
   font-size: 12px;
-  color: var(--secondary-color);
+  color: var(--sec-secondary, var(--secondary-color));
 }
 
-.hidden {
-  display: none !important;
+/* Custom Text Widget */
+.widget-custom-text {
+  min-width: 120px;
+  max-width: 70vw;
 }
 
-/* Layout Preset Classes for Stage */
+.ct-eyebrow {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: 0.78;
+  margin-bottom: 4px;
+}
+
+.ct-body {
+  white-space: pre-wrap;
+  line-height: 1.3;
+}
+
+.ct-gradient {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+}
+
+.hidden { display: none !important; }
+
+/* Layout Presets */
 .layout-top-left {
   align-items: flex-start !important;
   justify-content: flex-start !important;
   text-align: left;
 }
 .layout-top-left .card-widgets-container,
-.layout-bottom-left .card-widgets-container {
-  justify-content: flex-start;
-}
+.layout-bottom-left .card-widgets-container,
+.layout-top-left .custom-texts-mount,
+.layout-bottom-left .custom-texts-mount { justify-content: flex-start; }
+
 .layout-top-right {
   align-items: flex-end !important;
   justify-content: flex-start !important;
   text-align: right;
 }
 .layout-top-right .card-widgets-container,
-.layout-bottom-right .card-widgets-container {
-  justify-content: flex-end;
-}
+.layout-bottom-right .card-widgets-container,
+.layout-top-right .custom-texts-mount,
+.layout-bottom-right .custom-texts-mount { justify-content: flex-end; }
+
 .layout-bottom-left {
   align-items: flex-start !important;
   justify-content: flex-end !important;
@@ -527,78 +593,73 @@ body.edit-mode .drag-handle {
   text-align: center;
 }
 
-/* ================= THEMES ================= */
-
-/* Minimal White */
+/* ================= DESKTOP OVERLAY THEMES ================= */
 body.theme-minimal {
   --primary-color: #ffffff;
   --secondary-color: #cbd5e1;
+  --accent-color: #3b82f6;
   --text-shadow: 0 2px 14px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.85);
-  --card-bg: rgba(255, 255, 255, 0.08);
-  --card-border: rgba(255, 255, 255, 0.18);
 }
 
-/* Cyberpunk Neon */
+body.theme-light {
+  --primary-color: #0f172a;
+  --secondary-color: #334155;
+  --accent-color: #2563eb;
+  --dim-color: rgba(15, 23, 42, 0.55);
+  --text-shadow: 0 1px 10px rgba(255,255,255,0.65);
+}
+
 body.theme-neon {
   --primary-color: #00f0ff;
   --secondary-color: #ff007f;
   --accent-color: #ffe600;
   --text-shadow: 0 0 10px #00f0ff, 0 0 25px rgba(0, 240, 255, 0.6), 0 0 40px rgba(255, 0, 127, 0.4);
-  --card-bg: rgba(10, 14, 30, 0.6);
-  --card-border: rgba(0, 240, 255, 0.35);
 }
 
-/* Warm Sunset */
 body.theme-warm {
   --primary-color: #ffeedd;
   --secondary-color: #fca5a5;
   --accent-color: #f97316;
   --text-shadow: 0 2px 16px rgba(180, 50, 20, 0.6), 0 0 4px rgba(0, 0, 0, 0.8);
-  --card-bg: rgba(60, 25, 20, 0.45);
-  --card-border: rgba(251, 146, 60, 0.3);
 }
 
-/* Dark Glass */
 body.theme-dark {
   --primary-color: #f1f5f9;
   --secondary-color: #94a3b8;
+  --accent-color: #6366f1;
   --text-shadow: 0 3px 18px rgba(0, 0, 0, 0.9);
-  --card-bg: rgba(15, 23, 42, 0.65);
-  --card-border: rgba(255, 255, 255, 0.1);
 }
 
-/* Emerald Matrix */
 body.theme-matrix {
   --primary-color: #10b981;
   --secondary-color: #34d399;
   --accent-color: #059669;
   --text-shadow: 0 0 12px #10b981, 0 0 24px rgba(16, 185, 129, 0.4);
-  --card-bg: rgba(6, 30, 18, 0.55);
-  --card-border: rgba(16, 185, 129, 0.35);
 }
 
-/* Nordic Ice */
 body.theme-ice {
   --primary-color: #e0f2fe;
   --secondary-color: #bae6fd;
   --accent-color: #38bdf8;
   --text-shadow: 0 2px 14px rgba(12, 74, 110, 0.6), 0 0 3px rgba(0,0,0,0.7);
-  --card-bg: rgba(12, 74, 110, 0.25);
-  --card-border: rgba(56, 189, 248, 0.25);
 }
 
-/* Golden Luxury */
 body.theme-gold {
   --primary-color: #fef08a;
   --secondary-color: #fde047;
   --accent-color: #eab308;
   --text-shadow: 0 2px 16px rgba(161, 98, 7, 0.7), 0 0 3px rgba(0,0,0,0.8);
-  --card-bg: rgba(45, 30, 10, 0.45);
-  --card-border: rgba(234, 179, 8, 0.3);
 }
 
-/* ===== Animated hourglass icon ===== */
-.hg { width: 44px; height: 44px; overflow: visible; --p: 1; color: rgba(255,255,255,0.92); flex-shrink: 0; }
+body.theme-aurora {
+  --primary-color: #f0f9ff;
+  --secondary-color: #c4b5fd;
+  --accent-color: #38bdf8;
+  --text-shadow: 0 2px 18px rgba(56, 189, 248, 0.45), 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+
+/* Hourglass icon */
+.hg { width: 44px; height: 44px; overflow: visible; --p: 1; color: currentColor; flex-shrink: 0; }
 .hg-body { transform-origin: 32px 32px; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .hg-glass { fill: rgba(255,255,255,0.08); stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
 .hg-cap { fill: currentColor; }
@@ -611,13 +672,12 @@ body.theme-gold {
 @keyframes hgFlow { to { stroke-dashoffset: -6; } }
 @keyframes hgFlip { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-/* Countdown widget */
 .widget-countdown { min-width: 240px; }
 .cd-top { display: flex; align-items: center; gap: 12px; text-align: left; }
 .cd-top .hg { width: calc(44px * var(--global-scale)); height: calc(44px * var(--global-scale)); }
 .cd-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cd-sub { font-size: 11.5px; color: var(--secondary-color); opacity: 0.85; }
-.widget-countdown .cd-time { font-size: calc(38px * var(--global-scale)); font-weight: 600; margin: 8px 0 10px; }
+.cd-sub { font-size: 11.5px; color: var(--sec-secondary, var(--secondary-color)); opacity: 0.85; }
+.widget-countdown .cd-time { font-size: calc(38px * var(--global-scale)); font-weight: var(--sec-weight, 600); margin: 8px 0 10px; }
 .cd-progress { background: #f59e0b; transition: width 0.25s linear; }
 .widget-countdown.done .cd-time { color: #fbbf24; animation: cdPulse 1s ease-in-out infinite; }
 .widget-countdown.done .cd-progress { width: 0 !important; }

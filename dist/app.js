@@ -1,11 +1,18 @@
-// Clockly - High-Performance Wallpaper Engine
+// Clockly - High-Performance Wallpaper & Widget Engine
 (function () {
   'use strict';
 
-  const defaultSettings = window.CLOCKLY_DEFAULTS;
-  const { escapeHtml, formatAlarmTime } = window.CLOCKLY_UTILS;
+  const {
+    mergeSettings,
+    mediaSrc,
+    playSfx,
+    hexToRgb,
+    getHtmlPresetSrcdoc,
+    escapeHtml,
+    formatAlarmTime
+  } = window.CLOCKLY_UTILS;
 
-  let settings = Object.assign({}, defaultSettings);
+  let settings = mergeSettings({});
   let isEditMode = false;
   let isFullscreenAppActive = false;
 
@@ -14,6 +21,11 @@
   const editModeBanner = document.getElementById('editModeBanner');
   const btnExitEdit = document.getElementById('btnExitEdit');
   const btnOpenSettingsFromBanner = document.getElementById('btnOpenSettingsFromBanner');
+
+  const wallpaperLayer = document.getElementById('wallpaperLayer');
+  const wpImage = document.getElementById('wpImage');
+  const wpVideo = document.getElementById('wpVideo');
+  const wpFrame = document.getElementById('wpFrame');
 
   const widgetDate = document.getElementById('widgetDate');
   const dateText = document.getElementById('dateText');
@@ -67,6 +79,15 @@
   const alarmBtnDismiss = document.getElementById('alarmBtnDismiss');
   const alarmBtnSnooze = document.getElementById('alarmBtnSnooze');
 
+  const widgetBgm = document.getElementById('widgetBgm');
+  const bgmStatusBadge = document.getElementById('bgmStatusBadge');
+  const bgmTrackTitle = document.getElementById('bgmTrackTitle');
+  const bgmBtnPrev = document.getElementById('bgmBtnPrev');
+  const bgmBtnPlay = document.getElementById('bgmBtnPlay');
+  const bgmBtnNext = document.getElementById('bgmBtnNext');
+
+  const customTextsMount = document.getElementById('customTextsMount');
+
   let bus = null;
   try { bus = new BroadcastChannel('clockly'); } catch (e) { /* unavailable */ }
 
@@ -84,7 +105,6 @@
     return Promise.resolve();
   }
 
-  // Build analog dial ticks
   function initAnalogDial() {
     dialTicks.innerHTML = '';
     for (let i = 0; i < 60; i++) {
@@ -92,91 +112,291 @@
       const isMajor = (i % 5 === 0);
       const r1 = isMajor ? 98 : 104;
       const r2 = 110;
-      const x1 = 120 + r1 * Math.sin(angle);
-      const y1 = 120 - r1 * Math.cos(angle);
-      const x2 = 120 + r2 * Math.sin(angle);
-      const y2 = 120 - r2 * Math.cos(angle);
-
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', x1);
-      line.setAttribute('y1', y1);
-      line.setAttribute('x2', x2);
-      line.setAttribute('y2', y2);
+      line.setAttribute('x1', 120 + r1 * Math.sin(angle));
+      line.setAttribute('y1', 120 - r1 * Math.cos(angle));
+      line.setAttribute('x2', 120 + r2 * Math.sin(angle));
+      line.setAttribute('y2', 120 - r2 * Math.cos(angle));
       if (isMajor) line.classList.add('major');
       dialTicks.appendChild(line);
     }
   }
   initAnalogDial();
 
-  // Web Audio Synthesizer (Zero dependencies, crystal-clear sound)
-  let audioCtx = null;
-  function getAudioContext() {
-    if (!audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) audioCtx = new AudioContext();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function playChime() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    // Harmonic pleasant chime chords: C5, E5, G5
-    [523.25, 659.25, 783.99].forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.12);
-
-      gain.gain.setValueAtTime(0, now + idx * 0.12);
-      gain.gain.linearRampToValueAtTime(0.25, now + idx * 0.12 + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 1.2);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.12);
-      osc.stop(now + idx * 0.12 + 1.3);
-    });
-  }
-
-  function playAlarmSound() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (let i = 0; i < 4; i++) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(880, now + i * 0.25);
-      gain.gain.setValueAtTime(0.3, now + i * 0.25);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.25 + 0.18);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.25);
-      osc.stop(now + i * 0.25 + 0.2);
-    }
-  }
-
-  // Native Windows Notification via Tauri plugin (fallback to Web Notification outside Tauri)
   function showNotification(title, body) {
     if (window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke) {
       tauriInvoke('show_notification', { title, body }).catch(() => {});
-    } else if ('Notification' in window) {
-      if (Notification.permission === 'granted') {
-        new Notification(title, { body });
-      } else if (Notification.permission !== 'denied') {
-        Notification.requestPermission().then(p => {
-          if (p === 'granted') new Notification(title, { body });
-        });
-      }
+    } else if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body });
     }
   }
 
-  // Date Formatting Helper
+  // ==================== WALLPAPER ENGINE ====================
+  let currentWpSig = '';
+
+  function syncWallpaperPlaybackState() {
+    const pauseLive = isFullscreenAppActive && settings.wpPauseFullscreen !== false;
+    if (settings.wpMode === 'video' && wpVideo.src) {
+      if (pauseLive) wpVideo.pause();
+      else wpVideo.play().catch(() => {});
+    }
+    if (settings.wpMode === 'html' && wpFrame.contentWindow) {
+      try {
+        wpFrame.contentWindow.postMessage({ type: 'clockly-pause', paused: pauseLive }, '*');
+      } catch (e) { /* cross-origin local html */ }
+    }
+  }
+
+  function applyWallpaper() {
+    const mode = settings.wpMode || 'none';
+    if (mode === 'none') {
+      wallpaperLayer.classList.add('hidden');
+      if (wpImage.getAttribute('src')) wpImage.removeAttribute('src');
+      if (wpVideo.getAttribute('src')) {
+        wpVideo.pause();
+        wpVideo.removeAttribute('src');
+        wpVideo.load();
+      }
+      if (wpFrame.getAttribute('src') || wpFrame.getAttribute('srcdoc')) {
+        wpFrame.removeAttribute('src');
+        wpFrame.removeAttribute('srcdoc');
+      }
+      wpImage.classList.add('hidden');
+      wpVideo.classList.add('hidden');
+      wpFrame.classList.add('hidden');
+      currentWpSig = 'none';
+      return;
+    }
+
+    wallpaperLayer.classList.remove('hidden');
+    const blur = Number(settings.wpBlur || 0);
+    const overscan = blur > 0 ? (1 + blur * 0.0025).toFixed(3) : '1';
+    wallpaperLayer.style.setProperty('--wp-fit', settings.wpFit || 'cover');
+    wallpaperLayer.style.setProperty('--wp-opacity', ((settings.wpOpacity !== undefined ? settings.wpOpacity : 100) / 100).toString());
+    wallpaperLayer.style.setProperty('--wp-blur', `${blur}px`);
+    wallpaperLayer.style.setProperty('--wp-brightness', ((settings.wpBrightness !== undefined ? settings.wpBrightness : 100) / 100).toString());
+    wallpaperLayer.style.setProperty('--wp-dim', ((settings.wpDim !== undefined ? settings.wpDim : 15) / 100).toString());
+    wallpaperLayer.style.setProperty('--wp-overscan', overscan);
+
+    if (mode === 'image') {
+      wpVideo.classList.add('hidden');
+      wpFrame.classList.add('hidden');
+      if (wpVideo.getAttribute('src')) { wpVideo.pause(); wpVideo.removeAttribute('src'); wpVideo.load(); }
+      wpImage.classList.remove('hidden');
+      const src = mediaSrc(settings.wpImagePath);
+      if (currentWpSig !== `img:${src}`) {
+        currentWpSig = `img:${src}`;
+        if (src) wpImage.src = src;
+        else wpImage.removeAttribute('src');
+      }
+    } else if (mode === 'video') {
+      wpImage.classList.add('hidden');
+      wpFrame.classList.add('hidden');
+      if (wpImage.getAttribute('src')) wpImage.removeAttribute('src');
+      wpVideo.classList.remove('hidden');
+      const src = mediaSrc(settings.wpVideoPath);
+      const vol = Math.max(0, Math.min(1, Number(settings.wpVideoVolume || 0) / 100));
+      wpVideo.muted = vol === 0;
+      wpVideo.volume = vol;
+      wpVideo.playbackRate = Math.max(0.25, Math.min(2.0, Number(settings.wpVideoSpeed || 1)));
+      if (currentWpSig !== `vid:${src}`) {
+        currentWpSig = `vid:${src}`;
+        if (src) {
+          wpVideo.src = src;
+          wpVideo.load();
+        } else {
+          wpVideo.removeAttribute('src');
+          wpVideo.load();
+        }
+      }
+      syncWallpaperPlaybackState();
+    } else if (mode === 'html') {
+      wpImage.classList.add('hidden');
+      wpVideo.classList.add('hidden');
+      if (wpVideo.getAttribute('src')) { wpVideo.pause(); wpVideo.removeAttribute('src'); wpVideo.load(); }
+      wpFrame.classList.remove('hidden');
+
+      const srcMode = settings.wpHtmlSource || 'preset';
+      if (srcMode === 'file') {
+        const fileSrc = mediaSrc(settings.wpHtmlFilePath);
+        const sig = `htmlfile:${fileSrc}`;
+        if (currentWpSig !== sig) {
+          currentWpSig = sig;
+          wpFrame.removeAttribute('srcdoc');
+          if (fileSrc) wpFrame.src = fileSrc;
+          else wpFrame.removeAttribute('src');
+        }
+      } else if (srcMode === 'inline') {
+        const html = settings.wpHtmlInline || '<!DOCTYPE html><html><body style="background:#0b1120;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>Paste HTML in Settings → Wallpaper</h3></body></html>';
+        const sig = `htmlinline:${html.length}:${html.slice(0, 64)}:${html.slice(-64)}`;
+        if (currentWpSig !== sig) {
+          currentWpSig = sig;
+          wpFrame.removeAttribute('src');
+          wpFrame.srcdoc = html;
+        }
+      } else {
+        const preset = settings.wpHtmlPreset || 'aurora';
+        const sig = `htmlpreset:${preset}`;
+        if (currentWpSig !== sig) {
+          currentWpSig = sig;
+          wpFrame.removeAttribute('src');
+          wpFrame.srcdoc = getHtmlPresetSrcdoc(preset);
+        }
+      }
+      syncWallpaperPlaybackState();
+    }
+  }
+
+  // ==================== BGM MUSIC ENGINE ====================
+  const bgmAudio = new Audio();
+  bgmAudio.preload = 'metadata';
+  let bgmIndex = 0;
+  let bgmIsPlaying = false;
+  let bgmPausedForFullscreen = false;
+
+  function updateBgmUi() {
+    const tracks = Array.isArray(settings.bgmTracks) ? settings.bgmTracks : [];
+    const cur = tracks[bgmIndex];
+    bgmTrackTitle.textContent = cur ? cur.name : 'No track loaded';
+    bgmBtnPlay.textContent = bgmIsPlaying ? 'Pause' : 'Play';
+    if (bgmIsPlaying) {
+      bgmStatusBadge.textContent = 'PLAYING';
+      bgmStatusBadge.className = 'card-badge';
+    } else if (tracks.length > 0) {
+      bgmStatusBadge.textContent = 'PAUSED';
+      bgmStatusBadge.className = 'card-badge badge-dim';
+    } else {
+      bgmStatusBadge.textContent = 'IDLE';
+      bgmStatusBadge.className = 'card-badge badge-dim';
+    }
+    const payload = { playing: bgmIsPlaying, index: bgmIndex, trackName: cur ? cur.name : '' };
+    tauriEmit('bgm-state', payload);
+    if (bus) bus.postMessage({ type: 'bgm-state', payload });
+  }
+
+  function bgmLoadIndex(idx, autoPlay) {
+    const tracks = Array.isArray(settings.bgmTracks) ? settings.bgmTracks : [];
+    if (tracks.length === 0) {
+      bgmAudio.pause();
+      bgmAudio.removeAttribute('src');
+      bgmIsPlaying = false;
+      bgmIndex = 0;
+      updateBgmUi();
+      return;
+    }
+    bgmIndex = ((idx % tracks.length) + tracks.length) % tracks.length;
+    const src = mediaSrc(tracks[bgmIndex].path);
+    if (bgmAudio.src !== src) {
+      bgmAudio.src = src;
+    }
+    bgmAudio.volume = Math.max(0, Math.min(1, Number(settings.bgmVolume !== undefined ? settings.bgmVolume : 45) / 100));
+    bgmAudio.loop = settings.bgmLoopMode === 'one';
+    if (autoPlay) {
+      bgmAudio.play().then(() => {
+        bgmIsPlaying = true;
+        updateBgmUi();
+      }).catch(() => {
+        bgmIsPlaying = false;
+        updateBgmUi();
+      });
+    } else {
+      updateBgmUi();
+    }
+  }
+
+  function bgmPlay() {
+    const tracks = Array.isArray(settings.bgmTracks) ? settings.bgmTracks : [];
+    if (tracks.length === 0) return;
+    if (!bgmAudio.src) {
+      bgmLoadIndex(bgmIndex, true);
+      return;
+    }
+    bgmAudio.volume = Math.max(0, Math.min(1, Number(settings.bgmVolume !== undefined ? settings.bgmVolume : 45) / 100));
+    bgmAudio.loop = settings.bgmLoopMode === 'one';
+    bgmAudio.play().then(() => {
+      bgmIsPlaying = true;
+      updateBgmUi();
+    }).catch(() => {});
+  }
+
+  function bgmPause() {
+    bgmAudio.pause();
+    bgmIsPlaying = false;
+    updateBgmUi();
+  }
+
+  function bgmNext() {
+    const tracks = Array.isArray(settings.bgmTracks) ? settings.bgmTracks : [];
+    if (tracks.length === 0) return;
+    const nextIdx = settings.bgmShuffle && tracks.length > 1
+      ? Math.floor(Math.random() * tracks.length)
+      : (bgmIndex + 1) % tracks.length;
+    bgmLoadIndex(nextIdx, true);
+  }
+
+  function bgmPrev() {
+    const tracks = Array.isArray(settings.bgmTracks) ? settings.bgmTracks : [];
+    if (tracks.length === 0) return;
+    const prevIdx = (bgmIndex - 1 + tracks.length) % tracks.length;
+    bgmLoadIndex(prevIdx, true);
+  }
+
+  bgmAudio.addEventListener('ended', () => {
+    const tracks = Array.isArray(settings.bgmTracks) ? settings.bgmTracks : [];
+    if (settings.bgmLoopMode === 'one') return;
+    if (settings.bgmLoopMode === 'none' && bgmIndex >= tracks.length - 1) {
+      bgmIsPlaying = false;
+      updateBgmUi();
+      return;
+    }
+    bgmNext();
+  });
+
+  bgmBtnPlay.addEventListener('click', () => { if (bgmIsPlaying) bgmPause(); else bgmPlay(); });
+  bgmBtnNext.addEventListener('click', bgmNext);
+  bgmBtnPrev.addEventListener('click', bgmPrev);
+
+  function syncBgmSettings(isStartup) {
+    const tracks = Array.isArray(settings.bgmTracks) ? settings.bgmTracks : [];
+    bgmAudio.volume = Math.max(0, Math.min(1, Number(settings.bgmVolume !== undefined ? settings.bgmVolume : 45) / 100));
+    bgmAudio.loop = settings.bgmLoopMode === 'one';
+    if (!settings.bgmEnabled || tracks.length === 0) {
+      if (bgmIsPlaying) bgmPause();
+      updateBgmUi();
+      return;
+    }
+    if (bgmIndex >= tracks.length) bgmIndex = 0;
+    const curTrack = tracks[bgmIndex];
+    const desiredSrc = curTrack ? mediaSrc(curTrack.path) : '';
+    if (desiredSrc && bgmAudio.src !== desiredSrc) {
+      bgmAudio.src = desiredSrc;
+    }
+    if (isStartup && settings.bgmPlaying && !bgmIsPlaying) {
+      bgmPlay();
+    } else {
+      updateBgmUi();
+    }
+  }
+
+  function handleBgmCommand(cmd) {
+    if (!cmd) return;
+    if (cmd.action === 'toggle') {
+      if (!settings.bgmEnabled) settings.bgmEnabled = true;
+      if (bgmIsPlaying) bgmPause(); else bgmPlay();
+    } else if (cmd.action === 'play') {
+      settings.bgmEnabled = true;
+      if (typeof cmd.index === 'number') bgmLoadIndex(cmd.index, true);
+      else bgmPlay();
+    } else if (cmd.action === 'pause') {
+      bgmPause();
+    } else if (cmd.action === 'next') {
+      bgmNext();
+    } else if (cmd.action === 'prev') {
+      bgmPrev();
+    }
+  }
+
+  // ==================== DATE & ALARM ====================
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -189,29 +409,23 @@
 
     let res = '';
     switch (fmt) {
-      case 'YYYY-MM-DD':
-        res = `${year}-${monthNum}-${dateNum}`;
-        break;
-      case 'MM/DD/YYYY':
-        res = `${monthNum}/${dateNum}/${year}`;
-        break;
-      case 'DD/MM/YYYY':
-        res = `${dateNum}/${monthNum}/${year}`;
-        break;
+      case 'YYYY-MM-DD': res = `${year}-${monthNum}-${dateNum}`; break;
+      case 'MM/DD/YYYY': res = `${monthNum}/${dateNum}/${year}`; break;
+      case 'DD/MM/YYYY': res = `${dateNum}/${monthNum}/${year}`; break;
       case 'DD MMMM YYYY':
-      default:
-        res = `${dateNum} ${monthName.toUpperCase()} ${year}`;
-        break;
+      default: res = `${dateNum} ${monthName.toUpperCase()} ${year}`; break;
     }
     return showWk ? `${dayName.toUpperCase()}, ${res}` : res;
   }
 
-  // Alarm state
   let lastAlarmFiredKey = '';
+  let lastHourlyKey = '';
   let alarmSnoozeUntil = 0;
 
   function triggerAlarm(label) {
-    if (settings.alarmSound !== false) playAlarmSound();
+    if (settings.alarmSound !== false) {
+      playSfx(settings.sfxProfiles && settings.sfxProfiles.alarm, settings.sfxVolume);
+    }
     if (settings.alarmNotify !== false) {
       showNotification('Clockly Alarm', label || 'Alarm ringing!');
     }
@@ -234,7 +448,7 @@
   alarmBtnDismiss.addEventListener('click', dismissAlarm);
   alarmBtnSnooze.addEventListener('click', snoozeAlarm);
 
-  // Main Clock Update
+  // ==================== CLOCK UPDATE ====================
   let lastMinute = -1;
 
   function updateClock() {
@@ -242,7 +456,6 @@
     const curSec = now.getSeconds();
     const curMin = now.getMinutes();
 
-    // Update Digital Clock
     let h = now.getHours();
     const m = String(curMin).padStart(2, '0');
     const s = String(curSec).padStart(2, '0');
@@ -259,25 +472,18 @@
     if (clockSeconds.textContent !== s) clockSeconds.textContent = s;
     if (clockAmPm.textContent !== ampm) clockAmPm.textContent = ampm;
 
-    // Update Analog Clock
     if (settings.clockStyle === 'analog') {
       const ms = now.getMilliseconds();
-      const secAngle = (curSec + ms / 1000) * 6;
-      const minAngle = (curMin + curSec / 60) * 6;
-      const hrAngle = ((now.getHours() % 12) + curMin / 60) * 30;
-
-      secondHand.setAttribute('transform', `rotate(${secAngle} 120 120)`);
-      minuteHand.setAttribute('transform', `rotate(${minAngle} 120 120)`);
-      hourHand.setAttribute('transform', `rotate(${hrAngle} 120 120)`);
+      secondHand.setAttribute('transform', `rotate(${(curSec + ms / 1000) * 6} 120 120)`);
+      minuteHand.setAttribute('transform', `rotate(${(curMin + curSec / 60) * 6} 120 120)`);
+      hourHand.setAttribute('transform', `rotate(${((now.getHours() % 12) + curMin / 60) * 30} 120 120)`);
     }
 
-    // Check snoozed alarm at second resolution
     if (alarmSnoozeUntil > 0 && Date.now() >= alarmSnoozeUntil) {
       alarmSnoozeUntil = 0;
       triggerAlarm(`${settings.alarmLabel || 'Alarm'} (Snoozed)`);
     }
 
-    // Update Date, Dual Clock, and Alarm once per minute
     if (curMin !== lastMinute) {
       lastMinute = curMin;
       const dStr = formatDate(now, settings.dateFormat, settings.showWeekday);
@@ -306,26 +512,23 @@
           triggerAlarm(settings.alarmLabel || 'Alarm ringing!');
         }
       }
+
+      if (settings.hourlyChime && curMin === 0) {
+        const hKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}`;
+        if (lastHourlyKey !== hKey) {
+          lastHourlyKey = hKey;
+          playSfx(settings.sfxProfiles && settings.sfxProfiles.hourly, settings.sfxVolume);
+        }
+      }
     }
   }
 
-  // Stopwatch Logic
-  let swRunning = false;
-  let swStartTime = 0;
-  let swElapsed = 0;
-  let swRafId = null;
-  let swTimeoutId = null;
-  let swLaps = [];
+  // ==================== STOPWATCH ====================
+  let swRunning = false, swStartTime = 0, swElapsed = 0, swRafId = null, swTimeoutId = null, swLaps = [];
 
   function clearSwTimers() {
-    if (swRafId !== null) {
-      cancelAnimationFrame(swRafId);
-      swRafId = null;
-    }
-    if (swTimeoutId !== null) {
-      clearTimeout(swTimeoutId);
-      swTimeoutId = null;
-    }
+    if (swRafId !== null) { cancelAnimationFrame(swRafId); swRafId = null; }
+    if (swTimeoutId !== null) { clearTimeout(swTimeoutId); swTimeoutId = null; }
   }
 
   function formatSw(ms) {
@@ -337,88 +540,54 @@
   }
 
   function swTick() {
-    swRafId = null;
-    swTimeoutId = null;
+    swRafId = null; swTimeoutId = null;
     if (!swRunning) return;
-    const current = Date.now() - swStartTime + swElapsed;
-    swTime.textContent = formatSw(current);
-    if (!isFullscreenAppActive) {
-      swRafId = requestAnimationFrame(swTick);
-    } else {
-      swTimeoutId = setTimeout(swTick, 1000);
-    }
+    swTime.textContent = formatSw(Date.now() - swStartTime + swElapsed);
+    if (!isFullscreenAppActive) swRafId = requestAnimationFrame(swTick);
+    else swTimeoutId = setTimeout(swTick, 1000);
   }
 
   function swStart() {
     if (swRunning) return;
-    swRunning = true;
-    swStartTime = Date.now();
-    swBtnStart.textContent = 'Pause';
-    swBtnLap.disabled = false;
+    swRunning = true; swStartTime = Date.now();
+    swBtnStart.textContent = 'Pause'; swBtnLap.disabled = false;
     clearSwTimers();
     swRafId = requestAnimationFrame(swTick);
   }
 
   function swPause() {
     if (!swRunning) return;
-    swRunning = false;
-    clearSwTimers();
+    swRunning = false; clearSwTimers();
     swElapsed += Date.now() - swStartTime;
-    swBtnStart.textContent = 'Start';
-    swBtnLap.disabled = true;
+    swBtnStart.textContent = 'Start'; swBtnLap.disabled = true;
   }
 
   function swReset() {
-    swRunning = false;
-    clearSwTimers();
-    swElapsed = 0;
-    swStartTime = 0;
-    swLaps = [];
+    swRunning = false; clearSwTimers();
+    swElapsed = 0; swStartTime = 0; swLaps = [];
     swTime.textContent = '00:00.0';
-    swBtnStart.textContent = 'Start';
-    swBtnLap.disabled = true;
-    swLapList.innerHTML = '';
-    swLapList.classList.add('hidden');
+    swBtnStart.textContent = 'Start'; swBtnLap.disabled = true;
+    swLapList.innerHTML = ''; swLapList.classList.add('hidden');
   }
 
   function swLap() {
     if (!swRunning) return;
-    const current = Date.now() - swStartTime + swElapsed;
-    const lapNum = swLaps.length + 1;
-    swLaps.unshift({ lap: lapNum, time: formatSw(current) });
-    renderLaps();
-  }
-
-  function renderLaps() {
-    if (swLaps.length === 0) {
-      swLapList.classList.add('hidden');
-      return;
-    }
+    swLaps.unshift({ lap: swLaps.length + 1, time: formatSw(Date.now() - swStartTime + swElapsed) });
+    if (swLaps.length === 0) { swLapList.classList.add('hidden'); return; }
     swLapList.classList.remove('hidden');
     swLapList.innerHTML = swLaps.slice(0, 5).map(l =>
       `<div class="sw-lap-item"><span>Lap ${escapeHtml(l.lap)}</span><span>${escapeHtml(l.time)}</span></div>`
     ).join('');
   }
 
-  swBtnStart.addEventListener('click', () => {
-    if (swRunning) swPause(); else swStart();
-  });
+  swBtnStart.addEventListener('click', () => { if (swRunning) swPause(); else swStart(); });
   swBtnLap.addEventListener('click', swLap);
   swBtnReset.addEventListener('click', swReset);
 
-  // Pomodoro Logic (timestamp-based, drift-free)
-  const POM_FOCUS = 'FOCUS';
-  const POM_SHORT_BREAK = 'SHORT BREAK';
-  const POM_LONG_BREAK = 'LONG BREAK';
-
-  let pomState = POM_FOCUS;
-  let pomRunning = false;
-  let pomHasStarted = false;
-  let pomRemaining = 25 * 60;
-  let pomTotal = 25 * 60;
-  let pomEndAt = 0;
-  let pomCycleCount = 1;
-  let pomTimerId = null;
+  // ==================== POMODORO ====================
+  const POM_FOCUS = 'FOCUS', POM_SHORT_BREAK = 'SHORT BREAK', POM_LONG_BREAK = 'LONG BREAK';
+  let pomState = POM_FOCUS, pomRunning = false, pomHasStarted = false;
+  let pomRemaining = 25 * 60, pomTotal = 25 * 60, pomEndAt = 0, pomCycleCount = 1, pomTimerId = null;
 
   function pomDurationFor(state) {
     if (state === POM_SHORT_BREAK) return (settings.pomShortBreak || 5) * 60;
@@ -427,24 +596,19 @@
   }
 
   function updatePomDisplay() {
-    const remSec = pomRunning
-      ? Math.max(0, Math.ceil((pomEndAt - Date.now()) / 1000))
-      : pomRemaining;
-
+    const remSec = pomRunning ? Math.max(0, Math.ceil((pomEndAt - Date.now()) / 1000)) : pomRemaining;
     const m = String(Math.floor(remSec / 60)).padStart(2, '0');
     const s = String(remSec % 60).padStart(2, '0');
     pomTime.textContent = `${m}:${s}`;
     pomModeTag.textContent = pomState;
     pomSessionCount.textContent = `Session #${pomCycleCount}`;
-
     const pct = pomTotal > 0 ? Math.max(0, Math.min(100, (remSec / pomTotal) * 100)) : 0;
     pomProgressBar.style.width = `${pct}%`;
   }
 
   function pomStart() {
     if (pomRunning) return;
-    pomRunning = true;
-    pomHasStarted = true;
+    pomRunning = true; pomHasStarted = true;
     pomEndAt = Date.now() + pomRemaining * 1000;
     pomBtnStart.textContent = 'Pause';
     clearInterval(pomTimerId);
@@ -454,34 +618,24 @@
   function pomPause() {
     if (!pomRunning) return;
     pomRemaining = Math.max(0, Math.ceil((pomEndAt - Date.now()) / 1000));
-    pomRunning = false;
-    pomBtnStart.textContent = 'Start';
-    clearInterval(pomTimerId);
-    pomTimerId = null;
+    pomRunning = false; pomBtnStart.textContent = 'Start';
+    clearInterval(pomTimerId); pomTimerId = null;
   }
 
-  function pomReset() {
-    pomPause();
-    pomHasStarted = false;
-    setPomState(POM_FOCUS);
-  }
+  function pomReset() { pomPause(); pomHasStarted = false; setPomState(POM_FOCUS); }
 
   function setPomState(newState) {
     pomState = newState;
     pomTotal = Math.max(1, pomDurationFor(newState));
     pomModeTag.className = newState === POM_FOCUS ? 'card-badge' : 'card-badge badge-dim';
-    pomRemaining = pomTotal;
-    pomHasStarted = false;
+    pomRemaining = pomTotal; pomHasStarted = false;
     updatePomDisplay();
   }
 
   function pomSyncConfigIfIdle() {
     if (!pomRunning && !pomHasStarted) {
       const nextTotal = Math.max(1, pomDurationFor(pomState));
-      if (nextTotal !== pomTotal) {
-        pomTotal = nextTotal;
-        pomRemaining = nextTotal;
-      }
+      if (nextTotal !== pomTotal) { pomTotal = nextTotal; pomRemaining = nextTotal; }
     }
     updatePomDisplay();
   }
@@ -490,118 +644,69 @@
     if (!pomRunning) return;
     const remSec = Math.max(0, Math.ceil((pomEndAt - Date.now()) / 1000));
     pomRemaining = remSec;
-    if (remSec > 0) {
-      updatePomDisplay();
-    } else {
-      pomCompleted();
-    }
+    if (remSec > 0) updatePomDisplay();
+    else pomCompleted();
   }
 
   function pomCompleted() {
     pomPause();
-    if (settings.pomSound) playChime();
-
+    if (settings.pomSound) {
+      playSfx(settings.sfxProfiles && settings.sfxProfiles.pomodoro, settings.sfxVolume);
+    }
     if (pomState === POM_FOCUS) {
-      if (settings.pomNotification) {
-        showNotification('Pomodoro Completed!', 'Great work! Time for a break.');
-      }
+      if (settings.pomNotification) showNotification('Pomodoro Completed!', 'Great work! Time for a break.');
       const interval = Math.max(1, settings.pomLongBreakInterval || 4);
-      if (pomCycleCount % interval === 0) {
-        setPomState(POM_LONG_BREAK);
-      } else {
-        setPomState(POM_SHORT_BREAK);
-      }
+      setPomState(pomCycleCount % interval === 0 ? POM_LONG_BREAK : POM_SHORT_BREAK);
     } else {
-      if (settings.pomNotification) {
-        showNotification('Break Ended!', 'Ready to focus again?');
-      }
+      if (settings.pomNotification) showNotification('Break Ended!', 'Ready to focus again?');
       pomCycleCount++;
       setPomState(POM_FOCUS);
     }
-
-    if (settings.pomAutoCycle) {
-      pomStart();
-    }
+    if (settings.pomAutoCycle) pomStart();
   }
 
-  pomBtnStart.addEventListener('click', () => {
-    if (pomRunning) pomPause(); else pomStart();
-  });
+  pomBtnStart.addEventListener('click', () => { if (pomRunning) pomPause(); else pomStart(); });
   pomBtnSkip.addEventListener('click', pomCompleted);
   pomBtnReset.addEventListener('click', pomReset);
 
-  // Countdown Logic (timestamp based, no drift)
+  // ==================== COUNTDOWN ====================
   const CD_IDLE = 'idle', CD_RUN = 'running', CD_PAUSED = 'paused', CD_DONE = 'done';
-  let cdState = CD_IDLE;
-  let cdEndAt = 0;
-  let cdLeftMs = 0;
-  let cdTotalMs = 1;
-  let cdTimerId = null;
-  let cdSig = '';
-  let cdSawPositive = false;
-  let cdFiredKey = '';
-
+  let cdState = CD_IDLE, cdEndAt = 0, cdLeftMs = 0, cdTotalMs = 1, cdTimerId = null, cdSig = '', cdSawPositive = false, cdFiredKey = '', cdReady = false;
   const pad2 = n => String(n).padStart(2, '0');
 
   function cdIsTarget() { return settings.cdMode === 'target'; }
-
-  function cdTargetMs() {
-    const t = settings.cdTarget ? new Date(settings.cdTarget).getTime() : NaN;
-    return isNaN(t) ? 0 : t;
-  }
-
-  function cdConfigMs() {
-    return ((settings.cdHours || 0) * 3600 + (settings.cdMinutes || 0) * 60 + (settings.cdSeconds || 0)) * 1000;
-  }
-
+  function cdTargetMs() { const t = settings.cdTarget ? new Date(settings.cdTarget).getTime() : NaN; return isNaN(t) ? 0 : t; }
+  function cdConfigMs() { return ((settings.cdHours || 0) * 3600 + (settings.cdMinutes || 0) * 60 + (settings.cdSeconds || 0)) * 1000; }
   function cdRemaining() {
-    if (cdIsTarget()) {
-      const t = cdTargetMs();
-      return t ? Math.max(0, t - Date.now()) : 0;
-    }
+    if (cdIsTarget()) { const t = cdTargetMs(); return t ? Math.max(0, t - Date.now()) : 0; }
     if (cdState === CD_RUN) return Math.max(0, cdEndAt - Date.now());
     return cdLeftMs;
   }
-
   function cdFormat(totalSec) {
-    const d = Math.floor(totalSec / 86400);
-    const h = Math.floor((totalSec % 86400) / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
+    const d = Math.floor(totalSec / 86400), h = Math.floor((totalSec % 86400) / 3600), m = Math.floor((totalSec % 3600) / 60), s = totalSec % 60;
     if (d > 0) return `${d}d ${pad2(h)}:${pad2(m)}:${pad2(s)}`;
     if (h > 0) return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
     return `${pad2(m)}:${pad2(s)}`;
   }
 
   function cdRender() {
-    const target = cdIsTarget();
-    const hasTarget = target && cdTargetMs() > 0;
-    const rem = cdRemaining();
+    const target = cdIsTarget(), hasTarget = target && cdTargetMs() > 0, rem = cdRemaining();
     const finished = target ? (hasTarget && rem <= 0) : cdState === CD_DONE;
     const running = target ? rem > 0 : cdState === CD_RUN;
-
     cdTime.textContent = (target && !hasTarget) ? '--:--' : cdFormat(Math.ceil(rem / 1000));
-
     const p = cdTotalMs > 0 ? Math.max(0, Math.min(1, rem / cdTotalMs)) : 0;
     cdHourglass.style.setProperty('--p', finished ? 0 : (target && !hasTarget ? 1 : p));
     cdProgressBar.style.width = `${p * 100}%`;
     cdHourglass.classList.toggle('running', running && rem > 0);
     widgetCountdown.classList.toggle('done', finished);
-
     cdLabelEl.textContent = (settings.cdLabel || 'Countdown').toUpperCase();
-    let sub;
+    let sub = 'Ready';
     if (finished) sub = "Time's up!";
-    else if (target) sub = hasTarget
-      ? 'Until ' + new Date(cdTargetMs()).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-      : 'Pick a date & time in Settings';
+    else if (target) sub = hasTarget ? 'Until ' + new Date(cdTargetMs()).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Pick a date & time in Settings';
     else if (cdState === CD_RUN) sub = 'Counting down…';
     else if (cdState === CD_PAUSED) sub = 'Paused';
-    else sub = 'Ready';
     if (cdSub.textContent !== sub) cdSub.textContent = sub;
   }
-
-  // Persistence: keeps duration countdown running accurately across restarts/power loss
-  let cdReady = false;
 
   function cdPersist() {
     if (!cdReady || cdIsTarget()) return;
@@ -619,78 +724,52 @@
     if (saved.state === 'running' && saved.endAt > 0) {
       if (saved.endAt <= Date.now()) { cdState = CD_DONE; cdLeftMs = 0; }
       else { cdState = CD_RUN; cdEndAt = saved.endAt; }
-    } else if (saved.state === 'paused' && saved.leftMs > 0) {
-      cdState = CD_PAUSED; cdLeftMs = saved.leftMs;
-    } else if (saved.state === 'done') {
-      cdState = CD_DONE; cdLeftMs = 0;
-    } else {
-      return;
-    }
-    cdRender();
-    cdSyncTimer();
+    } else if (saved.state === 'paused' && saved.leftMs > 0) { cdState = CD_PAUSED; cdLeftMs = saved.leftMs; }
+    else if (saved.state === 'done') { cdState = CD_DONE; cdLeftMs = 0; }
+    else return;
+    cdRender(); cdSyncTimer();
   }
 
   function cdLoadSaved() {
     tauriInvoke('load_cd_state')
-      .then(str => { try { cdRestore(JSON.parse(str || '{}')); } catch (e) { /* ignore */ } })
-      .catch(() => {})
-      .then(() => { cdReady = true; });
+      .then(str => { try { cdRestore(JSON.parse(str || '{}')); } catch (e) {} })
+      .catch(() => {}).then(() => { cdReady = true; });
   }
 
   function cdFinished() {
-    if (settings.cdSound !== false) { playChime(); setTimeout(playChime, 1400); }
-    if (settings.cdNotify !== false) {
-      showNotification(`${settings.cdLabel || 'Countdown'} finished!`, "Time's up!");
+    if (settings.cdSound !== false) {
+      playSfx(settings.sfxProfiles && settings.sfxProfiles.countdown, settings.sfxVolume);
     }
+    if (settings.cdNotify !== false) showNotification(`${settings.cdLabel || 'Countdown'} finished!`, "Time's up!");
   }
 
   function cdTick() {
     const rem = cdRemaining();
     if (cdIsTarget()) {
       if (rem > 0) cdSawPositive = true;
-      else if (cdSawPositive && cdFiredKey !== settings.cdTarget) {
-        cdFiredKey = settings.cdTarget;
-        cdFinished();
-      }
+      else if (cdSawPositive && cdFiredKey !== settings.cdTarget) { cdFiredKey = settings.cdTarget; cdFinished(); }
     } else if (cdState === CD_RUN && rem <= 0) {
-      cdState = CD_DONE;
-      cdLeftMs = 0;
-      cdPersist();
-      cdFinished();
+      cdState = CD_DONE; cdLeftMs = 0; cdPersist(); cdFinished();
     }
-    cdRender();
-    cdSyncTimer();
+    cdRender(); cdSyncTimer();
   }
 
   function cdSyncTimer() {
-    const needTimer = settings.showCountdown &&
-      ((cdIsTarget() && cdTargetMs() > Date.now()) || (!cdIsTarget() && cdState === CD_RUN));
-    if (needTimer && !cdTimerId) {
-      cdTimerId = setInterval(cdTick, 250);
-    } else if (!needTimer && cdTimerId) {
-      clearInterval(cdTimerId);
-      cdTimerId = null;
-    }
+    const needTimer = settings.showCountdown && ((cdIsTarget() && cdTargetMs() > Date.now()) || (!cdIsTarget() && cdState === CD_RUN));
+    if (needTimer && !cdTimerId) cdTimerId = setInterval(cdTick, 250);
+    else if (!needTimer && cdTimerId) { clearInterval(cdTimerId); cdTimerId = null; }
   }
 
   function cdResetState(flip) {
     cdState = CD_IDLE;
     if (cdIsTarget()) {
-      const t = cdTargetMs();
-      const base = settings.cdTargetSetAt || Date.now();
+      const t = cdTargetMs(), base = settings.cdTargetSetAt || Date.now();
       cdTotalMs = Math.max(t - base, 1);
-    } else {
-      cdTotalMs = Math.max(cdConfigMs(), 1);
-      cdLeftMs = cdConfigMs();
-    }
-    cdRender();
-    cdSyncTimer();
-    cdPersist();
+    } else { cdTotalMs = Math.max(cdConfigMs(), 1); cdLeftMs = cdConfigMs(); }
+    cdRender(); cdSyncTimer(); cdPersist();
     if (flip) {
-      cdHourglass.classList.remove('flipping');
-      void cdHourglass.getBoundingClientRect();
-      cdHourglass.classList.add('flipping');
-      setTimeout(() => cdHourglass.classList.remove('flipping'), 850);
+      cdHourglass.classList.remove('flipping'); void cdHourglass.getBoundingClientRect();
+      cdHourglass.classList.add('flipping'); setTimeout(() => cdHourglass.classList.remove('flipping'), 850);
     }
   }
 
@@ -698,44 +777,167 @@
     if (cdIsTarget() || cdState === CD_RUN) return;
     if (cdState === CD_DONE || cdLeftMs <= 0) cdResetState(false);
     if (cdLeftMs <= 0) return;
-    cdState = CD_RUN;
-    cdEndAt = Date.now() + cdLeftMs;
-    cdRender();
-    cdSyncTimer();
-    cdPersist();
+    cdState = CD_RUN; cdEndAt = Date.now() + cdLeftMs;
+    cdRender(); cdSyncTimer(); cdPersist();
   }
 
   function cdPause() {
     if (cdState !== CD_RUN) return;
-    cdLeftMs = Math.max(0, cdEndAt - Date.now());
-    cdState = CD_PAUSED;
-    cdRender();
-    cdSyncTimer();
-    cdPersist();
+    cdLeftMs = Math.max(0, cdEndAt - Date.now()); cdState = CD_PAUSED;
+    cdRender(); cdSyncTimer(); cdPersist();
   }
 
   function cdCommand(cmd) {
-    if (cmd === 'start') cdStart();
-    else if (cmd === 'pause') cdPause();
-    else if (cmd === 'reset') cdResetState(true);
+    if (cmd === 'start') cdStart(); else if (cmd === 'pause') cdPause(); else if (cmd === 'reset') cdResetState(true);
   }
 
   function cdApplyConfig() {
     const sig = [settings.cdMode, settings.cdHours, settings.cdMinutes, settings.cdSeconds, settings.cdTarget, settings.cdTargetSetAt].join('|');
-    if (sig !== cdSig) {
-      cdSig = sig;
-      cdSawPositive = false;
-      cdFiredKey = '';
-      cdResetState(false);
+    if (sig !== cdSig) { cdSig = sig; cdSawPositive = false; cdFiredKey = ''; cdResetState(false); }
+    else { cdRender(); cdSyncTimer(); }
+  }
+
+  // ==================== PER-SECTION & CUSTOM TEXT STYLING ====================
+  function applySectionOverrides(el, secKey, defaultGlassToggle) {
+    if (!el) return;
+    const sec = (settings.sections && settings.sections[secKey]) || {};
+    const style = el.style;
+
+    if (sec.fontFamily && sec.fontFamily !== 'inherit') {
+      style.setProperty('--sec-font', `"${sec.fontFamily}", sans-serif`);
     } else {
-      cdRender();
-      cdSyncTimer();
+      style.removeProperty('--sec-font');
+    }
+    if (sec.fontWeight && sec.fontWeight !== 'inherit') {
+      style.setProperty('--sec-weight', sec.fontWeight);
+    } else {
+      style.removeProperty('--sec-weight');
+    }
+    const scale = sec.scale !== undefined ? Number(sec.scale) : 1;
+    style.setProperty('--sec-scale', scale !== 1 ? String(scale) : '1');
+    style.setProperty('--sec-opacity', String((sec.opacity !== undefined ? sec.opacity : 100) / 100));
+    style.setProperty('--sec-pad', String(sec.paddingScale !== undefined ? sec.paddingScale : 1));
+
+    if (sec.useCustomColor) {
+      style.setProperty('--sec-color', sec.color || '#ffffff');
+      style.setProperty('--sec-secondary', sec.secondaryColor || '#cbd5e1');
+      style.setProperty('--sec-accent', sec.accentColor || '#3b82f6');
+    } else {
+      style.removeProperty('--sec-color');
+      style.removeProperty('--sec-secondary');
+      style.removeProperty('--sec-accent');
+    }
+
+    if (sec.shadow === 'on') {
+      const b = settings.shadowBlur !== undefined ? settings.shadowBlur : 14;
+      style.setProperty('--sec-shadow', `0 2px ${b}px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.85)`);
+    } else if (sec.shadow === 'off') {
+      style.setProperty('--sec-shadow', 'none');
+    } else {
+      style.removeProperty('--sec-shadow');
+    }
+
+    const isCard = el.classList.contains('widget-card');
+    let useGlass;
+    if (sec.glass === 'on') useGlass = true;
+    else if (sec.glass === 'off') useGlass = false;
+    else useGlass = defaultGlassToggle;
+
+    if (isCard) {
+      el.classList.toggle('no-glass', !useGlass);
+      el.classList.remove('has-glass');
+    } else {
+      el.classList.toggle('has-glass', !!useGlass);
+    }
+
+    if (sec.cardOpacity !== undefined && sec.cardOpacity >= 0) {
+      const [r, g, b] = hexToRgb(sec.cardBg || settings.cardBgColor || '#ffffff');
+      style.setProperty('--sec-card-bg', `rgba(${r}, ${g}, ${b}, ${sec.cardOpacity / 100})`);
+    } else {
+      style.removeProperty('--sec-card-bg');
+    }
+
+    if (sec.cardBlur !== undefined && sec.cardBlur >= 0) {
+      style.setProperty('--sec-card-blur', `${sec.cardBlur}px`);
+    } else {
+      style.removeProperty('--sec-card-blur');
+    }
+
+    if (sec.cardRadius !== undefined && sec.cardRadius >= 0) {
+      style.setProperty('--sec-card-radius', `${sec.cardRadius}px`);
+    } else {
+      style.removeProperty('--sec-card-radius');
+    }
+
+    if (sec.cardBorderOpacity !== undefined && sec.cardBorderOpacity >= 0) {
+      const [r, g, b] = hexToRgb(sec.cardBg || settings.cardBgColor || '#ffffff');
+      style.setProperty('--sec-card-border', `rgba(${r}, ${g}, ${b}, ${sec.cardBorderOpacity / 100})`);
+    } else {
+      style.removeProperty('--sec-card-border');
     }
   }
 
-  // Apply Settings to DOM
-  function applySettings() {
-    // Visibility
+  function renderCustomTexts() {
+    const list = Array.isArray(settings.customTexts) ? settings.customTexts : [];
+    customTextsMount.innerHTML = '';
+
+    list.forEach((item, idx) => {
+      if (!item || item.enabled === false) return;
+      const wid = document.createElement('div');
+      const dataId = `custom-${item.id || idx}`;
+      wid.className = 'widget widget-custom-text' + (item.glass ? ' has-glass' : '');
+      wid.setAttribute('data-id', dataId);
+
+      const ff = (item.fontFamily && item.fontFamily !== 'inherit') ? `"${item.fontFamily}", sans-serif` : 'var(--font-family)';
+      wid.style.setProperty('--sec-font', ff);
+      wid.style.setProperty('--sec-weight', String(item.fontWeight || '500'));
+      wid.style.setProperty('--sec-opacity', String((item.opacity !== undefined ? item.opacity : 100) / 100));
+      wid.style.textAlign = item.align || 'center';
+      wid.style.alignItems = item.align === 'left' ? 'flex-start' : (item.align === 'right' ? 'flex-end' : 'center');
+
+      if (item.shadow === false) {
+        wid.style.setProperty('--sec-shadow', 'none');
+      }
+      if (item.glass) {
+        const [r, g, b] = hexToRgb(item.glassBg || '#0f172a');
+        wid.style.setProperty('--sec-card-bg', `rgba(${r}, ${g}, ${b}, ${(item.glassOpacity !== undefined ? item.glassOpacity : 28) / 100})`);
+        wid.style.setProperty('--sec-card-blur', `${item.glassBlur !== undefined ? item.glassBlur : 16}px`);
+        wid.style.setProperty('--sec-card-radius', `${item.glassRadius !== undefined ? item.glassRadius : 16}px`);
+        wid.style.setProperty('--sec-card-border', `rgba(255, 255, 255, 0.2)`);
+        wid.style.setProperty('--sec-pad', String((item.padding !== undefined ? item.padding : 16) / 16));
+      }
+
+      const handle = document.createElement('div');
+      handle.className = 'drag-handle';
+      handle.innerHTML = `<span class="drag-icon">⋮⋮</span> ${escapeHtml((item.eyebrow || item.text || 'Text').slice(0, 16))}`;
+      wid.appendChild(handle);
+
+      if (item.eyebrow) {
+        const eye = document.createElement('div');
+        eye.className = 'ct-eyebrow';
+        eye.textContent = item.eyebrow;
+        eye.style.color = item.color || '#ffffff';
+        wid.appendChild(eye);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'ct-body' + (item.useGradient ? ' ct-gradient' : '');
+      body.textContent = item.text || '';
+      body.style.fontSize = `${Math.max(10, Number(item.fontSize || 22)) * (settings.globalScale || 1)}px`;
+      body.style.letterSpacing = `${item.letterSpacing !== undefined ? item.letterSpacing : 0}px`;
+      if (item.useGradient) {
+        body.style.backgroundImage = `linear-gradient(135deg, ${item.color || '#ffffff'}, ${item.gradientTo || '#38bdf8'})`;
+      } else {
+        body.style.color = item.color || '#ffffff';
+      }
+      wid.appendChild(body);
+
+      customTextsMount.appendChild(wid);
+    });
+  }
+
+  // ==================== APPLY SETTINGS ====================
+  function applySettings(isStartup) {
     widgetClock.classList.toggle('hidden', !settings.showClock);
     widgetDate.classList.toggle('hidden', !settings.showDate);
     widgetDual.classList.toggle('hidden', !settings.showDual);
@@ -743,12 +945,8 @@
     widgetPomodoro.classList.toggle('hidden', !settings.showPomodoro);
     widgetCountdown.classList.toggle('hidden', !settings.showCountdown);
     widgetAlarm.classList.toggle('hidden', !settings.showAlarm);
+    widgetBgm.classList.toggle('hidden', !settings.showBgmCard);
 
-    // Card Glass toggles
-    widgetStopwatch.classList.toggle('no-glass', settings.stopwatchGlass === false);
-    widgetPomodoro.classList.toggle('no-glass', settings.pomodoroGlass === false);
-
-    // Clock Style
     if (settings.clockStyle === 'analog') {
       digitalClock.classList.add('hidden');
       analogClock.classList.remove('hidden');
@@ -757,14 +955,10 @@
       analogClock.classList.add('hidden');
     }
 
-    // Seconds & AM/PM
     clockSecondsWrapper.classList.toggle('hidden', !settings.showSeconds);
     clockAmPm.classList.toggle('hidden', !settings.showAmPm || !settings.hour12);
-
-    // Dual Label
     dualLabel.textContent = (settings.dualLabel || 'LONDON').toUpperCase();
 
-    // Alarm Display
     if (settings.alarmEnabled) {
       alarmStatusBadge.textContent = 'ON';
       alarmStatusBadge.className = 'card-badge';
@@ -775,8 +969,8 @@
     alarmTimeDisplay.textContent = formatAlarmTime(settings.alarmTime || '07:30', settings.hour12);
     alarmLabelDisplay.textContent = settings.alarmLabel || 'Alarm';
 
-    // Theme & Fonts
-    document.body.className = `${settings.theme || 'theme-minimal'} ${isEditMode ? 'edit-mode' : ''}`;
+    // Body theme classes
+    document.body.className = `${settings.theme || 'theme-minimal'} ${isEditMode ? 'edit-mode' : ''} ${settings.wpHtmlInteractive ? 'html-interactive' : ''}`.trim();
 
     const fontToUse = (settings.fontFamily === 'Custom' && settings.customFont)
       ? settings.customFont
@@ -788,99 +982,94 @@
     document.documentElement.style.setProperty('--clock-scale', settings.clockScale || 1.0);
     document.documentElement.style.setProperty('--global-scale', settings.globalScale || 1.0);
 
-    // Text Color & Widget Opacity (keep Edit Mode banner fully legible)
-    if (settings.textColor) {
-      document.documentElement.style.setProperty('--primary-color', settings.textColor);
-    }
-    const opacityVal = (settings.textOpacity !== undefined ? settings.textOpacity : 100) / 100;
-    stage.style.opacity = opacityVal;
+    if (settings.textColor) document.documentElement.style.setProperty('--primary-color', settings.textColor);
+    if (settings.accentColor) document.documentElement.style.setProperty('--accent-color', settings.accentColor);
+    stage.style.opacity = (settings.textOpacity !== undefined ? settings.textOpacity : 100) / 100;
 
-    // Text Shadow
     if (settings.textShadow) {
       const b = settings.shadowBlur !== undefined ? settings.shadowBlur : 14;
-      document.documentElement.style.setProperty(
-        '--text-shadow',
-        `0 2px ${b}px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.85)`
-      );
+      document.documentElement.style.setProperty('--text-shadow', `0 2px ${b}px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.85)`);
     } else {
       document.documentElement.style.setProperty('--text-shadow', 'none');
     }
 
-    // Glass Card settings
+    const [cr, cg, cb] = hexToRgb(settings.cardBgColor || '#ffffff');
+    const cardAlpha = (settings.cardOpacity !== undefined ? settings.cardOpacity : 8) / 100;
+    const borderAlpha = (settings.cardBorderOpacity !== undefined ? settings.cardBorderOpacity : 18) / 100;
+    document.documentElement.style.setProperty('--card-bg', `rgba(${cr}, ${cg}, ${cb}, ${cardAlpha})`);
+    document.documentElement.style.setProperty('--card-border', `rgba(${cr}, ${cg}, ${cb}, ${borderAlpha})`);
     document.documentElement.style.setProperty('--card-blur', `${settings.cardBlur !== undefined ? settings.cardBlur : 16}px`);
     document.documentElement.style.setProperty('--card-radius', `${settings.cardRadius !== undefined ? settings.cardRadius : 16}px`);
-    const cardAlpha = (settings.cardOpacity !== undefined ? settings.cardOpacity : 8) / 100;
-    document.documentElement.style.setProperty('--card-bg', `rgba(255, 255, 255, ${cardAlpha})`);
 
-    // Layout Presets
+    // Per-section styling
+    applySectionOverrides(widgetClock, 'clock', false);
+    applySectionOverrides(widgetDate, 'date', false);
+    applySectionOverrides(widgetDual, 'dual', false);
+    applySectionOverrides(widgetStopwatch, 'stopwatch', settings.stopwatchGlass !== false);
+    applySectionOverrides(widgetPomodoro, 'pomodoro', settings.pomodoroGlass !== false);
+    applySectionOverrides(widgetCountdown, 'countdown', true);
+    applySectionOverrides(widgetAlarm, 'alarm', true);
+    applySectionOverrides(widgetBgm, 'bgm', settings.bgmGlass !== false);
+
+    // Render Custom Texts
+    renderCustomTexts();
+
+    // Wallpaper & BGM
+    applyWallpaper();
+    syncBgmSettings(!!isStartup);
+
+    // Layout Presets & Custom Positions
     stage.className = `stage layout-${settings.layoutPreset || 'center'}`;
+    document.querySelectorAll('.widget').forEach(w => {
+      const id = w.getAttribute('data-id');
+      const pos = settings.positions && settings.positions[id];
+      if (pos && pos.left && pos.top) {
+        w.style.position = 'absolute';
+        w.style.left = pos.left;
+        w.style.top = pos.top;
+        w.style.setProperty('--w-tx', '-50%');
+        w.style.setProperty('--w-ty', '-50%');
+      } else {
+        w.style.position = '';
+        w.style.left = '';
+        w.style.top = '';
+        w.style.removeProperty('--w-tx');
+        w.style.removeProperty('--w-ty');
+      }
+    });
 
-    // Apply Custom Saved Positions
-    if (settings.positions && typeof settings.positions === 'object') {
-      document.querySelectorAll('.widget').forEach(w => {
-        const id = w.getAttribute('data-id');
-        const pos = settings.positions[id];
-        if (pos && pos.left && pos.top) {
-          w.style.position = 'absolute';
-          w.style.left = pos.left;
-          w.style.top = pos.top;
-          w.style.transform = 'translate(-50%, -50%)';
-        } else {
-          w.style.position = '';
-          w.style.left = '';
-          w.style.top = '';
-          w.style.transform = '';
-        }
-      });
-    }
-
-    // Force date & clock refresh
     lastMinute = -1;
     updateClock();
     pomSyncConfigIfIdle();
     cdApplyConfig();
   }
 
-  // Drag and Drop for Edit Mode
+  // ==================== DRAG & DROP (Event Delegation for dynamic custom texts too) ====================
   function initDragAndDrop() {
-    let activeDrag = null;
-    let startX = 0;
-    let startY = 0;
-    let origLeft = 0;
-    let origTop = 0;
-    let halfW = 30;
-    let halfH = 30;
+    let activeDrag = null, startX = 0, startY = 0, origLeft = 0, origTop = 0, halfW = 30, halfH = 30;
 
-    document.querySelectorAll('.widget').forEach(w => {
-      w.addEventListener('mousedown', e => {
-        if (!isEditMode) return;
-        if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+    stage.addEventListener('mousedown', e => {
+      if (!isEditMode) return;
+      if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+      const w = e.target.closest('.widget');
+      if (!w) return;
 
-        activeDrag = w;
-        w.classList.add('is-dragging');
-
-        const rect = w.getBoundingClientRect();
-        startX = e.clientX;
-        startY = e.clientY;
-        halfW = Math.min(rect.width / 2, window.innerWidth * 0.4);
-        halfH = Math.min(rect.height / 2, window.innerHeight * 0.4);
-        origLeft = rect.left + rect.width / 2;
-        origTop = rect.top + rect.height / 2;
-
-        e.preventDefault();
-      });
+      activeDrag = w;
+      w.classList.add('is-dragging');
+      const rect = w.getBoundingClientRect();
+      startX = e.clientX; startY = e.clientY;
+      halfW = Math.min(rect.width / 2, window.innerWidth * 0.4);
+      halfH = Math.min(rect.height / 2, window.innerHeight * 0.4);
+      origLeft = rect.left + rect.width / 2;
+      origTop = rect.top + rect.height / 2;
+      e.preventDefault();
     });
 
     window.addEventListener('mousemove', e => {
       if (!activeDrag || !isEditMode) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-
-      let newX = origLeft + dx;
-      let newY = origTop + dy;
-
-      const padX = Math.max(24, halfW);
-      const padY = Math.max(24, halfH);
+      let newX = origLeft + (e.clientX - startX);
+      let newY = origTop + (e.clientY - startY);
+      const padX = Math.max(24, halfW), padY = Math.max(24, halfH);
       newX = Math.max(padX, Math.min(window.innerWidth - padX, newX));
       newY = Math.max(padY, Math.min(window.innerHeight - padY, newY));
 
@@ -890,7 +1079,8 @@
       activeDrag.style.position = 'absolute';
       activeDrag.style.left = leftPct;
       activeDrag.style.top = topPct;
-      activeDrag.style.transform = 'translate(-50%, -50%)';
+      activeDrag.style.setProperty('--w-tx', '-50%');
+      activeDrag.style.setProperty('--w-ty', '-50%');
 
       const id = activeDrag.getAttribute('data-id');
       if (!settings.positions) settings.positions = {};
@@ -911,27 +1101,19 @@
   }
   initDragAndDrop();
 
-  // Edit Mode Toggle
   function setEditMode(active) {
     isEditMode = active;
     document.body.classList.toggle('edit-mode', active);
+    document.body.classList.toggle('html-interactive', active && !!settings.wpHtmlInteractive);
     editModeBanner.classList.toggle('hidden', !active);
     tauriInvoke('set_interactive', { interactive: active }).catch(() => {});
   }
 
-  btnExitEdit.addEventListener('click', () => {
-    setEditMode(false);
-  });
+  btnExitEdit.addEventListener('click', () => setEditMode(false));
+  btnOpenSettingsFromBanner.addEventListener('click', () => tauriInvoke('open_settings_window').catch(() => {}));
 
-  btnOpenSettingsFromBanner.addEventListener('click', () => {
-    tauriInvoke('open_settings_window').catch(() => {});
-  });
-
-  // Settings Save & Load via Tauri
   function saveSettingsToBackend() {
-    tauriInvoke('save_settings', {
-      settingsJson: JSON.stringify(settings)
-    }).catch(err => console.error('Failed to save settings:', err));
+    tauriInvoke('save_settings', { settingsJson: JSON.stringify(settings) }).catch(() => {});
   }
 
   function loadSettingsFromBackend() {
@@ -940,114 +1122,97 @@
         .then(jsonStr => {
           if (jsonStr && jsonStr !== '{}') {
             try {
-              const loaded = JSON.parse(jsonStr);
-              settings = Object.assign({}, defaultSettings, loaded);
-              applySettings();
-            } catch (e) {
-              console.error('Failed parsing loaded settings:', e);
-            }
+              settings = mergeSettings(JSON.parse(jsonStr));
+              applySettings(true);
+            } catch (e) { console.error(e); }
           }
         })
-        .catch(err => console.error('Failed to load settings:', err))
+        .catch(() => {})
         .then(cdLoadSaved);
     } else {
       cdReady = true;
     }
   }
 
-  // Main Loop (pauses 60fps RAF when a fullscreen app/game is running)
-  let mainLoopTimer = null;
-  let mainLoopRaf = null;
-
+  // Main Loop
+  let mainLoopTimer = null, mainLoopRaf = null;
   function scheduleNextTick() {
-    if (mainLoopTimer !== null) {
-      clearTimeout(mainLoopTimer);
-      mainLoopTimer = null;
-    }
-    if (mainLoopRaf !== null) {
-      cancelAnimationFrame(mainLoopRaf);
-      mainLoopRaf = null;
-    }
-
+    if (mainLoopTimer !== null) { clearTimeout(mainLoopTimer); mainLoopTimer = null; }
+    if (mainLoopRaf !== null) { cancelAnimationFrame(mainLoopRaf); mainLoopRaf = null; }
     if (isFullscreenAppActive) {
       mainLoopTimer = setTimeout(tickLoop, 2000);
     } else if (settings.clockStyle === 'analog') {
       mainLoopRaf = requestAnimationFrame(tickLoop);
     } else {
-      const now = new Date();
-      const delay = 1000 - now.getMilliseconds();
+      const delay = 1000 - new Date().getMilliseconds();
       mainLoopTimer = setTimeout(tickLoop, delay);
     }
   }
 
   function tickLoop() {
-    mainLoopTimer = null;
-    mainLoopRaf = null;
+    mainLoopTimer = null; mainLoopRaf = null;
     updateClock();
     scheduleNextTick();
   }
 
-  // Initialize
-  applySettings();
+  applySettings(false);
   loadSettingsFromBackend();
   tickLoop();
 
-  // Listen to Tauri events
   if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen) {
     window.__TAURI__.event.listen('settings-updated', event => {
       if (event.payload) {
-        settings = Object.assign({}, settings, event.payload);
-        applySettings();
+        settings = mergeSettings(event.payload);
+        applySettings(false);
         scheduleNextTick();
       }
     });
-
     window.__TAURI__.event.listen('cd-command', event => cdCommand(event.payload));
-
-    window.__TAURI__.event.listen('test-alarm', () => {
-      triggerAlarm(`${settings.alarmLabel || 'Alarm'} (Test)`);
+    window.__TAURI__.event.listen('bgm-command', event => handleBgmCommand(event.payload));
+    window.__TAURI__.event.listen('test-alarm', () => triggerAlarm(`${settings.alarmLabel || 'Alarm'} (Test)`));
+    window.__TAURI__.event.listen('test-sfx', event => {
+      const p = event.payload || {};
+      playSfx(p.profile, p.volume !== undefined ? p.volume : settings.sfxVolume);
     });
-
-    window.__TAURI__.event.listen('set-edit-mode', event => {
-      setEditMode(!!event.payload);
+    window.__TAURI__.event.listen('set-edit-mode', event => setEditMode(!!event.payload));
+    window.__TAURI__.event.listen('tray-sw-toggle', () => { if (swRunning) swPause(); else swStart(); });
+    window.__TAURI__.event.listen('tray-pom-toggle', () => { if (pomRunning) pomPause(); else pomStart(); });
+    window.__TAURI__.event.listen('tray-bgm-toggle', () => {
+      if (bgmIsPlaying) bgmPause();
+      else { settings.bgmEnabled = true; bgmPlay(); }
     });
-
-    window.__TAURI__.event.listen('tray-sw-toggle', () => {
-      if (swRunning) swPause(); else swStart();
-    });
-
-    window.__TAURI__.event.listen('tray-pom-toggle', () => {
-      if (pomRunning) pomPause(); else pomStart();
-    });
-
     window.__TAURI__.event.listen('fullscreen-state-changed', event => {
       isFullscreenAppActive = !!event.payload;
       scheduleNextTick();
+      syncWallpaperPlaybackState();
+      if (settings.bgmPauseFullscreen !== false) {
+        if (isFullscreenAppActive && bgmIsPlaying) {
+          bgmPausedForFullscreen = true;
+          bgmPause();
+        } else if (!isFullscreenAppActive && bgmPausedForFullscreen) {
+          bgmPausedForFullscreen = false;
+          bgmPlay();
+        }
+      }
     });
   }
 
-  // Fallback BroadcastChannel between windows
   if (bus) {
     bus.onmessage = e => {
       const msg = e.data;
       if (!msg) return;
       if (msg.type === 'settings' && msg.payload) {
-        settings = Object.assign({}, settings, msg.payload);
-        applySettings();
+        settings = mergeSettings(msg.payload);
+        applySettings(false);
         scheduleNextTick();
-      } else if (msg.type === 'cd-command') {
-        cdCommand(msg.payload);
-      } else if (msg.type === 'test-alarm') {
-        triggerAlarm(`${settings.alarmLabel || 'Alarm'} (Test)`);
-      }
+      } else if (msg.type === 'cd-command') cdCommand(msg.payload);
+      else if (msg.type === 'bgm-command') handleBgmCommand(msg.payload);
+      else if (msg.type === 'test-alarm') triggerAlarm(`${settings.alarmLabel || 'Alarm'} (Test)`);
+      else if (msg.type === 'test-sfx' && msg.payload) playSfx(msg.payload.profile, msg.payload.volume);
     };
   }
 
-  // Escape key exits edit mode
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && isEditMode) {
-      setEditMode(false);
-    }
+    if (e.key === 'Escape' && isEditMode) setEditMode(false);
   });
-
 })();

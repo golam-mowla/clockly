@@ -2,6 +2,16 @@
 
 All notable changes to **Clockly** are documented in this file.
 
+## [1.3.0] - 2026-12-20
+
+### Added
+- **Modern Fully Customizable Settings UI**: Redesigned sidebar + topbar interface with live **Light / Night / System** theme switching (syncs with Windows theme and titlebar), customizable UI accent color, corner radius, surface glass richness, and comfortable/compact density.
+- **Wallpaper & Live Wallpaper Engine**: Render static images/GIFs, looping `.mp4`/`.webm` live videos, or interactive `.html` live wallpapers (local `.html` files, custom pasted HTML code, or built-in GPU-friendly canvas scenes: Aurora Mesh, Starfield, Waves, Matrix) with fit, blur, brightness, dim overlay, speed, and auto-pause in fullscreen games.
+- **Custom Text Widgets**: Add unlimited draggable custom text blocks/quotes with eyebrow labels, font family, size, weight, alignment, gradient colors, shadows, and optional frosted glass cards.
+- **Per-Section Customization**: Style every individual widget section (`Main Clock`, `Date`, `Dual Clock`, `Stopwatch`, `Pomodoro`, `Countdown`, `Alarm`, `BGM Player`) independently with its own font, weight, scale, colors, shadow, glass card toggle, tint, blur, radius, border, and padding.
+- **Custom SFX & Ambient BGM Player**: Choose built-in tones or custom local `.mp3`/`.wav`/`.ogg` audio files for Alarm, Pomodoro, Countdown, and optional Hourly Chime; plus a full local BGM playlist engine with shuffle, loop modes, desktop mini-player card, tray Play/Pause shortcut, and fullscreen auto-pause.
+- **New App Icon**: Updated to the new vibrant blue-gradient squircle with crisp white `C` clock glyph across `.ico`, bundle icons, tray, installer, and Settings UI.
+
 ## [1.2.1] - 2026-12-11
 
 ### Fixed
